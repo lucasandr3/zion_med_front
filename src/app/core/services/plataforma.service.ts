@@ -397,6 +397,7 @@ export interface PlatformAsaasSettings {
 }
 
 export interface PlatformSettingsData {
+  telegram?: { bot_token_configured: boolean; signups_chat_id: string; helpdesk_chat_id: string };
   product_name: string;
   asaas?: PlatformAsaasSettings;
   /** Campos legados, anteriores ao agrupamento em `asaas`. */
@@ -633,7 +634,14 @@ export class PlataformaService {
     return this.api.get<{ data: PlatformSettingsData }>('/platform/settings');
   }
 
+  testTelegram(group: 'signups' | 'helpdesk') {
+    return this.api.post('/platform/settings/telegram/test', { group });
+  }
+
   updateSettings(payload: {
+    telegram_bot_token?: string;
+    telegram_signups_chat_id?: string;
+    telegram_helpdesk_chat_id?: string;
     product_name: string;
     trial_days: number;
     grace_days: number;
