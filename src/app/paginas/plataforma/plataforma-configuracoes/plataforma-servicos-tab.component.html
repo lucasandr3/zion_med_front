@@ -51,6 +51,59 @@
         }
 
         @switch (activeServico()) {
+          @case ('telegram') {
+            <form class="settings-form" (ngSubmit)="submitSettings()">
+              <g-card class="settings-card">
+                <header class="settings-card__header">
+                  <h3 class="settings-card__title">Telegram</h3>
+                  <p class="settings-card__subtitle">
+                    Alertas de novos cadastros e chamados do Helpdesk.
+                    @if (telegramConfigured) {
+                      <span class="settings-badge settings-badge--ok">Bot configurado</span>
+                    } @else {
+                      <span class="settings-badge settings-badge--warn">Bot não configurado</span>
+                    }
+                  </p>
+                </header>
+                <div class="settings-fields">
+                  <div class="settings-field settings-field--wide">
+                    <label for="telegram_bot_token" class="settings-label">Token do bot</label>
+                    <input id="telegram_bot_token" name="telegramToken" type="password" autocomplete="new-password"
+                      class="w-full font-mono text-xs" [(ngModel)]="telegramToken" placeholder="Token do BotFather" />
+                    @if (telegramConfigured) {
+                      <p class="settings-hint">Deixe em branco para manter o token atual.</p>
+                    }
+                  </div>
+                  <div class="settings-field-row">
+                    <div class="settings-field">
+                      <label for="telegram_signups_chat" class="settings-label">ID do grupo de novos cadastros</label>
+                      <input id="telegram_signups_chat" name="telegramSignups" type="text" pattern="-[0-9]+"
+                        class="w-full font-mono text-xs" [(ngModel)]="telegramSignups" placeholder="-100…" />
+                    </div>
+                    <div class="settings-field">
+                      <label for="telegram_helpdesk_chat" class="settings-label">ID do grupo do Helpdesk</label>
+                      <input id="telegram_helpdesk_chat" name="telegramHelpdesk" type="text" pattern="-[0-9]+"
+                        class="w-full font-mono text-xs" [(ngModel)]="telegramHelpdesk" placeholder="-100…" />
+                    </div>
+                  </div>
+                </div>
+                @if (successSettings()) {
+                  <p class="settings-alert settings-alert--success" role="status">{{ successSettings() }}</p>
+                }
+                <div class="settings-form-actions settings-form-actions--inline">
+                  <nord-button type="submit" size="m" [attr.disabled]="savingSettings() || null" [attr.loading]="savingSettings() || null">
+                    {{ savingSettings() ? 'Salvando…' : 'Salvar Telegram' }}
+                  </nord-button>
+                  <nord-button type="button" size="m"
+                    [attr.disabled]="(!settings?.telegram?.bot_token_configured || !settings?.telegram?.signups_chat_id || savingSettings()) || null"
+                    (click)="testTelegram('signups')">Testar cadastros</nord-button>
+                  <nord-button type="button" size="m"
+                    [attr.disabled]="(!settings?.telegram?.bot_token_configured || !settings?.telegram?.helpdesk_chat_id || savingSettings()) || null"
+                    (click)="testTelegram('helpdesk')">Testar Helpdesk</nord-button>
+                </div>
+              </g-card>
+            </form>
+          }
           @case ('asaas') {
             <form class="settings-form" (ngSubmit)="submitSettings()">
               <g-card class="settings-card">

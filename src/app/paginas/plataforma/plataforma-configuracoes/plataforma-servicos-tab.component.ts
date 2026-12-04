@@ -13,7 +13,7 @@ import { GestgoBadgeComponent } from '@/shared/components/badge/badge.component'
 import { NORD_FORM_IMPORTS } from '@/shared/nord';
 import { emailExibivel } from '../../../core/utils/email-display';
 
-export type PlatformServiceId = 'asaas' | 'resend' | 'minio' | 'openai' | 'webpush' | 'status';
+export type PlatformServiceId = 'asaas' | 'resend' | 'minio' | 'openai' | 'webpush' | 'status' | 'telegram';
 
 export interface PlatformServiceCard {
   id: PlatformServiceId;
@@ -99,6 +99,10 @@ export class PlataformaServicosTabComponent implements OnChanges {
   readonly ultimoParVapid = signal<{ public_key: string; private_key: string } | null>(null);
 
   asaasBaseUrl = '';
+  telegramToken = '';
+  telegramSignups = '';
+  telegramHelpdesk = '';
+  telegramConfigured = false;
   asaasApiKey = '';
   asaasWebhookSecret = '';
   apiConfigured = false;
@@ -162,6 +166,14 @@ export class PlataformaServicosTabComponent implements OnChanges {
 
   get serviceCards(): PlatformServiceCard[] {
     return [
+      {
+        id: 'telegram',
+        name: 'Telegram',
+        icon: 'send',
+        description: 'Alertas de cadastros e chamados em grupos separados.',
+        status: this.telegramConfigured && this.telegramSignups && this.telegramHelpdesk ? 'ok' : 'warn',
+        statusLabel: this.telegramConfigured && this.telegramSignups && this.telegramHelpdesk ? 'Configurado' : 'Pendente',
+      },
       {
         id: 'asaas',
         name: 'Asaas',
@@ -252,6 +264,15 @@ export class PlataformaServicosTabComponent implements OnChanges {
     return 'secondary';
   }
 
+  testTelegram(group: 'signups' | 'helpdesk'): void {
+    this.error.set('');
+    this.successSettings.set('');
+    this.plataformaService.testTelegram(group).subscribe({
+      next: () => this.successSettings.set('Teste enfileirado. Confira o grupo no Telegram.'),
+      error: () => this.error.set('Falha ao enfileirar o teste. Confira a configuração salva.'),
+    });
+  }
+
   submitSettings(): void {
     this.error.set('');
     this.successSettings.set('');
@@ -261,6 +282,11 @@ export class PlataformaServicosTabComponent implements OnChanges {
       .updateSettings({
         ...this.platformParams,
         asaas_base_url: this.asaasBaseUrl.trim(),
+        ...(this.activeServico() === 'telegram' ? {
+          telegram_bot_token: this.telegramToken.trim(),
+          telegram_signups_chat_id: this.telegramSignups.trim(),
+          telegram_helpdesk_chat_id: this.telegramHelpdesk.trim(),
+        } : {}),
         asaas_api_key: this.asaasApiKey.trim() || null,
         asaas_webhook_secret: this.asaasWebhookSecret.trim() || null,
         minio_endpoint: this.minioEndpoint.trim(),
@@ -427,6 +453,10 @@ export class PlataformaServicosTabComponent implements OnChanges {
   }
 
   private applySettingsData(d: PlatformSettingsData): void {
+    this.telegramToken = '';
+    this.telegramConfigured = d.telegram?.bot_token_configured ?? false;
+    this.telegramSignups = d.telegram?.signups_chat_id ?? '';
+    this.telegramHelpdesk = d.telegram?.helpdesk_chat_id ?? '';
     const asaas = d.asaas;
     this.asaasBaseUrl = asaas?.base_url ?? d.base_url ?? '';
     this.apiConfigured = asaas?.api_key_configured ?? asaas?.configured ?? d.api_configured ?? false;
