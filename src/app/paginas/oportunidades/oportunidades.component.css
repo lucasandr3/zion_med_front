@@ -1,0 +1,395 @@
+.opp-link {
+  color: var(--n-color-accent, var(--primary));
+  font-size: 0.875rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.opp-group {
+  background: color-mix(in srgb, var(--n-color-surface-raised, var(--muted)) 55%, transparent);
+  cursor: default;
+}
+
+.opp-group:hover {
+  background: color-mix(in srgb, var(--n-color-surface-raised, var(--muted)) 55%, transparent);
+}
+
+.opp-group .n-page-list__row-title {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.opp-section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.opp-section__head {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+
+.opp-section__footer {
+  border-top: 1px solid var(--border, var(--n-color-border));
+  padding-top: 0.65rem;
+}
+
+.opp-desc {
+  color: var(--n-color-text-weaker, var(--muted-foreground));
+  font-size: 0.85rem;
+  margin: 0.35rem 0 0;
+}
+
+.opp-insights {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.opp-insights__kpis {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 960px) {
+  .opp-insights__kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.opp-kpi {
+  background: var(--n-color-surface, var(--card));
+  border: 1px solid var(--border, var(--n-color-border));
+  border-radius: 0.75rem;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.95rem 1rem;
+}
+
+.opp-kpi--accent {
+  border-color: color-mix(in srgb, var(--primary, var(--n-color-accent)) 28%, var(--border, var(--n-color-border)));
+  background: color-mix(in srgb, var(--primary, var(--n-color-accent)) 5%, var(--n-color-surface, var(--card)));
+}
+
+.opp-kpi__label {
+  color: var(--muted-foreground, var(--n-color-text-weaker));
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.opp-kpi__value {
+  color: var(--foreground, var(--n-color-text));
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.opp-kpi small {
+  color: var(--muted-foreground, var(--n-color-text-weaker));
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.opp-insights__auto {
+  align-items: center;
+  background: var(--n-color-surface, var(--card));
+  border: 1px solid var(--border, var(--n-color-border));
+  border-radius: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1rem;
+  justify-content: space-between;
+  padding: 0.9rem 1rem;
+}
+
+.opp-insights__auto-main {
+  display: grid;
+  gap: 0.2rem;
+  min-width: min(18rem, 100%);
+}
+
+.opp-insights__auto-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.opp-insights__grid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 960px) {
+  .opp-insights__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.opp-insights__block {
+  background: var(--n-color-surface, var(--card));
+  border: 1px solid var(--border, var(--n-color-border));
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 14rem;
+  overflow: hidden;
+}
+
+.opp-insights__block-head {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--border, var(--n-color-border));
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+}
+
+.opp-insights__empty {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  padding: 1.25rem 1rem;
+}
+
+.opp-insights__empty nord-empty-state {
+  max-width: 18rem;
+  text-align: center;
+}
+
+.opp-insights__block .n-page-list__table {
+  border: 0;
+}
+
+.opp-insights__block .n-page-list__row:last-child {
+  border-block-end: 0;
+}
+
+.opp-create {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.opp-create__grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.opp-create__wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 720px) {
+  .opp-create__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.opp-field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.opp-filters {
+  overflow-x: auto;
+}
+
+.opp-filters nord-button-group {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.opp-row-actions {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.opp-stage-combo {
+  flex: 0 0 13.5rem;
+  max-width: 13.5rem;
+  min-width: 11rem;
+  width: 13.5rem;
+}
+
+.n-page-list__row > .n-page-list__row-main {
+  align-self: center;
+}
+
+.n-page-list__row > .opp-row-actions {
+  align-self: center;
+}
+
+:host .opp-content--kanban {
+  overflow: hidden;
+}
+
+.opp-kanban-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 0;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.opp-kanban {
+  align-items: stretch;
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.75rem;
+  grid-auto-columns: 16.5rem;
+  grid-auto-flow: column;
+  justify-content: start;
+  min-height: min(70vh, 36rem);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.35rem;
+}
+
+.opp-kanban__col {
+  background: color-mix(in srgb, var(--n-color-surface-raised, var(--muted)) 70%, var(--n-color-surface, var(--card)));
+  border: 1px solid var(--border, var(--n-color-border));
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 100%;
+  padding: 0.65rem;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.opp-kanban__col.is-drop-target {
+  background: color-mix(in srgb, var(--primary, var(--n-color-accent)) 8%, var(--n-color-surface, var(--card)));
+  border-color: color-mix(in srgb, var(--primary, var(--n-color-accent)) 45%, var(--border, var(--n-color-border)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary, var(--n-color-accent)) 25%, transparent);
+}
+
+.opp-kanban__head {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding: 0.15rem 0.15rem 0.35rem;
+}
+
+.opp-kanban__head strong {
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.opp-kanban__cards {
+  align-content: start;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 0.15rem;
+}
+
+.opp-kanban__card {
+  background: var(--n-color-surface, var(--card));
+  border: 1px solid var(--border, var(--n-color-border));
+  border-radius: 0.65rem;
+  box-shadow:
+    0 1px 1px color-mix(in srgb, var(--foreground, #111) 4%, transparent),
+    0 4px 12px color-mix(in srgb, var(--foreground, #111) 3.5%, transparent);
+  cursor: grab;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.8rem 0.85rem 0.75rem;
+  position: relative;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.opp-kanban__card::before {
+  background: color-mix(in srgb, var(--primary, var(--n-color-accent)) 70%, transparent);
+  border-radius: 999px;
+  content: '';
+  inset-block: 0.7rem;
+  inset-inline-start: 0.35rem;
+  opacity: 0.85;
+  position: absolute;
+  width: 0.18rem;
+}
+
+.opp-kanban__card:hover {
+  border-color: color-mix(in srgb, var(--primary, var(--n-color-accent)) 28%, var(--border, var(--n-color-border)));
+  box-shadow:
+    0 1px 1px color-mix(in srgb, var(--foreground, #111) 5%, transparent),
+    0 8px 18px color-mix(in srgb, var(--foreground, #111) 6%, transparent);
+}
+
+.opp-kanban__card:active {
+  cursor: grabbing;
+  transform: scale(0.985);
+}
+
+.opp-kanban__card-title {
+  color: var(--foreground, var(--n-color-text));
+  font-size: 0.92rem;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  padding-inline-start: 0.35rem;
+}
+
+.opp-kanban__card-meta,
+.opp-kanban__card-origin {
+  color: var(--muted-foreground, var(--n-color-text-weaker));
+  font-size: 0.75rem;
+  line-height: 1.35;
+  padding-inline-start: 0.35rem;
+}
+
+.opp-kanban__card-foot {
+  align-items: center;
+  border-top: 1px solid color-mix(in srgb, var(--border, var(--n-color-border)) 80%, transparent);
+  color: var(--muted-foreground, var(--n-color-text-weaker));
+  display: flex;
+  font-size: 0.72rem;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0 0 0.35rem;
+}
+
+.opp-kanban__card-foot span:first-child {
+  color: var(--foreground, var(--n-color-text));
+  font-weight: 650;
+}
+
+.opp-kanban__dropzone {
+  align-items: center;
+  border: 1px dashed color-mix(in srgb, var(--border, var(--n-color-border)) 85%, transparent);
+  border-radius: 0.5rem;
+  color: var(--muted-foreground, var(--n-color-text-weaker));
+  display: flex;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.5rem;
+}
+
+.opp-kanban-note {
+  flex-shrink: 0;
+  margin: 0;
+}

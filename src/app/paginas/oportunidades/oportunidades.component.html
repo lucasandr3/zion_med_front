@@ -1,0 +1,471 @@
+<div class="n-page-list__toolbar">
+  <div class="n-page-list__toolbar-start">
+    <nord-button-group aria-label="Seções">
+      <nord-button
+        type="button"
+        [attr.variant]="aba() === 'central' ? 'primary' : 'default'"
+        (click)="selecionarAba('central')"
+      >
+        Central
+      </nord-button>
+      <nord-button
+        type="button"
+        [attr.variant]="aba() === 'pipeline' ? 'primary' : 'default'"
+        (click)="selecionarAba('pipeline')"
+      >
+        Lista
+      </nord-button>
+      <nord-button
+        type="button"
+        [attr.variant]="aba() === 'kanban' ? 'primary' : 'default'"
+        (click)="selecionarAba('kanban')"
+      >
+        Kanban
+      </nord-button>
+      <nord-button
+        type="button"
+        [attr.variant]="aba() === 'insights' ? 'primary' : 'default'"
+        (click)="selecionarAba('insights')"
+      >
+        Indicadores
+      </nord-button>
+    </nord-button-group>
+  </div>
+  <div class="n-page-list__toolbar-end">
+    @if (central(); as c) {
+      <span class="n-muted n-small">
+        {{ c.summary.open_opportunities }} oportunidades ·
+        {{ c.summary.pending_followups }} retornos ·
+        {{ c.summary.open_tasks }} tarefas
+      </span>
+    }
+    <nord-button type="button" variant="default" size="m" (click)="atualizar()">
+      Atualizar
+    </nord-button>
+    <nord-button type="button" variant="primary" size="m" (click)="abrirNovaOportunidade()">
+      <span class="material-symbols-outlined gestgo-mi gestgo-mi--s" aria-hidden="true">add</span>
+      Nova oportunidade
+    </nord-button>
+  </div>
+</div>
+
+<div class="n-page-list__content" [class.opp-content--kanban]="aba() === 'kanban'">
+  @if (showSkeleton()) {
+    <div class="n-page-list__panel"><app-list-skeleton [count]="6" /></div>
+  } @else if (!listaPronta()) {
+  } @else if (estadoErro()) {
+    <div class="n-page-list__panel">
+      <p class="n-muted n-small" style="color:var(--n-color-status-danger,#c62828)">
+        Não foi possível carregar a central de oportunidades.
+      </p>
+    </div>
+  } @else if (aba() === 'central') {
+    <div class="n-page-list__panel opp-filters">
+      <nord-button-group aria-label="Assuntos da central">
+        @for (seg of segmentosCentralComContagem(); track seg.id) {
+          <nord-button
+            type="button"
+            size="s"
+            [attr.variant]="segmentoCentral() === seg.id ? 'primary' : 'default'"
+            (click)="selecionarSegmentoCentral(seg.id)"
+          >
+            {{ seg.label }}
+            @if (seg.count > 0) {
+              ({{ seg.count }})
+            }
+          </nord-button>
+        }
+      </nord-button-group>
+    </div>
+
+    @if (totalPendenciasCentral() === 0) {
+      <div class="n-page-list__empty">
+        <nord-empty-state>
+          <h2>Nada pendente no momento</h2>
+          <p>Quando houver orçamentos, retornos, documentos ou oportunidades abertas, eles aparecem aqui.</p>
+        </nord-empty-state>
+      </div>
+    } @else if (categoriasVisiveis().length === 0) {
+      <div class="n-page-list__empty">
+        <nord-empty-state>
+          <h2>Nada neste assunto</h2>
+          <p>Escolha outro segmento acima para ver pendências.</p>
+        </nord-empty-state>
+      </div>
+    } @else {
+      <div class="n-page-list__table">
+        @for (row of categoriasVisiveis(); track row.key) {
+          <div class="n-page-list__row opp-group">
+            <div class="n-page-list__row-main">
+              <div class="n-page-list__row-title">
+                {{ row.cat.title }}
+                <nord-badge variant="neutral">{{ row.cat.count }}</nord-badge>
+              </div>
+              @if (row.cat.reason) {
+                <div class="n-page-list__row-meta">{{ row.cat.reason }}</div>
+              }
+            </div>
+            <div class="n-page-list__actions">
+              <nord-button type="button" size="s" variant="plain" (click)="verTodos(row.key, row.cat.route)">
+                Ver todos
+              </nord-button>
+            </div>
+          </div>
+
+          @for (item of row.cat.items.slice(0, 8); track itemTrack(item, $index)) {
+            <div
+              class="n-page-list__row n-page-list__row--clickable"
+              role="link"
+              tabindex="0"
+              (click)="abrirItem(row.key, item)"
+              (keydown.enter)="abrirItem(row.key, item)"
+            >
+              <div class="n-page-list__row-main">
+                <div class="n-page-list__row-title">{{ itemTitulo(item, row.key) }}</div>
+                <div class="n-page-list__row-meta">{{ itemSub(item, row.key) }}</div>
+              </div>
+              <span class="n-page-list__chevron material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </div>
+          }
+        }
+      </div>
+    }
+  } @else if (aba() === 'kanban') {
+    <div class="opp-kanban-wrap">
+      <div class="opp-kanban" role="list">
+        @for (coluna of kanbanColunas(); track coluna.id) {
+          <section
+            class="opp-kanban__col"
+            role="listitem"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop(coluna.id, $event)"
+          >
+            <header class="opp-kanban__head">
+              <strong>{{ coluna.label }}</strong>
+              <nord-badge variant="neutral">{{ coluna.items.length }}</nord-badge>
+            </header>
+            <div class="opp-kanban__cards">
+              @for (item of coluna.items; track item.id) {
+                <article
+                  class="opp-kanban__card"
+                  draggable="true"
+                  (dragstart)="onDragStart(item, $event)"
+                  (dragend)="onDragEnd()"
+                >
+                  <div class="opp-kanban__card-title">{{ item.title }}</div>
+                  <div class="opp-kanban__card-meta">
+                    {{ item.person_name || 'Sem pessoa vinculada' }}
+                  </div>
+                  <div class="opp-kanban__card-foot">
+                    <span>{{ formatarValor(item.estimated_value) }}</span>
+                    <span>{{ formatarDataCurta(item.updated_at) }}</span>
+                  </div>
+                  @if (item.origin) {
+                    <div class="opp-kanban__card-origin">{{ item.origin }}</div>
+                  }
+                </article>
+              } @empty {
+                <div class="opp-kanban__dropzone" aria-hidden="true">Solte aqui</div>
+              }
+            </div>
+          </section>
+        }
+      </div>
+      <p class="n-muted n-small opp-kanban-note">
+        Arraste os cards entre as etapas. Fechados e perdidos ficam na Lista.
+      </p>
+    </div>
+  } @else if (aba() === 'insights') {
+    @if (!insights()) {
+      <div class="n-page-list__panel"><app-list-skeleton [count]="4" /></div>
+    } @else {
+      <div class="opp-insights">
+        <section class="opp-insights__kpis" aria-label="Resumo dos indicadores">
+          <article class="opp-kpi">
+            <span class="opp-kpi__label">Conversões (30 dias)</span>
+            <strong class="opp-kpi__value">{{ insights()!.conversion_rate_last_30_days }}%</strong>
+            <small>{{ insights()!.won_last_30_days + insights()!.lost_last_30_days }} encerradas no período</small>
+          </article>
+          <article class="opp-kpi">
+            <span class="opp-kpi__label">Fechadas</span>
+            <strong class="opp-kpi__value">{{ insights()!.won_last_30_days }}</strong>
+            <small>Últimos 30 dias</small>
+          </article>
+          <article class="opp-kpi">
+            <span class="opp-kpi__label">Perdidas</span>
+            <strong class="opp-kpi__value">{{ insights()!.lost_last_30_days }}</strong>
+            <small>Últimos 30 dias</small>
+          </article>
+          <article class="opp-kpi opp-kpi--accent">
+            <span class="opp-kpi__label">Potencial aberto</span>
+            <strong class="opp-kpi__value">{{ formatarValor(insights()!.open_estimated_value) }}</strong>
+            <small>Estimativa comercial, não receita</small>
+          </article>
+        </section>
+
+        @if (automationStatus(); as auto) {
+          <section class="opp-insights__auto">
+            <div class="opp-insights__auto-main">
+              <div class="n-page-list__row-title">Acompanhamento automático</div>
+              <div class="n-page-list__row-meta">
+                {{ auto.enabled ? 'Ativo' : 'Desligado' }}
+                @if (auto.schedule) {
+                  · {{ auto.schedule }}
+                }
+              </div>
+              @if (automationResult(); as result) {
+                <div class="n-page-list__row-meta">
+                  Última execução{{ result['dry_run'] ? ' (simulação)' : '' }}:
+                  {{ result['followups'] ?? 0 }} retornos ·
+                  {{ result['quotes'] ?? 0 }} orçamentos ·
+                  {{ result['opportunities'] ?? 0 }} oportunidades
+                </div>
+              }
+            </div>
+            @if (podeRodarAutomacao) {
+              <div class="opp-insights__auto-actions">
+                <nord-button
+                  type="button"
+                  size="s"
+                  [attr.loading]="automationRunning() || null"
+                  [attr.disabled]="automationRunning() || null"
+                  (click)="rodarAutomacao(true)"
+                >
+                  Simular
+                </nord-button>
+                <nord-button
+                  type="button"
+                  size="s"
+                  variant="primary"
+                  [attr.loading]="automationRunning() || null"
+                  [attr.disabled]="automationRunning() || !auto.enabled || null"
+                  (click)="rodarAutomacao(false)"
+                >
+                  Executar agora
+                </nord-button>
+              </div>
+            }
+          </section>
+        }
+
+        <div class="opp-insights__grid">
+          <section class="opp-insights__block">
+            <header class="opp-insights__block-head">
+              <div>
+                <div class="n-page-list__row-title">Recuperação</div>
+                <div class="n-page-list__row-meta">Sem contato recente ou próxima ação atrasada</div>
+              </div>
+              <nord-badge variant="neutral">{{ insights()!.recovery_candidates?.length || 0 }}</nord-badge>
+            </header>
+            @if ((insights()!.recovery_candidates?.length || 0) === 0) {
+              <div class="opp-insights__empty">
+                <nord-empty-state>
+                  <h2>Nada a recuperar</h2>
+                  <p>Quando houver oportunidades paradas, elas aparecem aqui.</p>
+                </nord-empty-state>
+              </div>
+            } @else {
+              <div class="n-page-list__table">
+                @for (item of insights()!.recovery_candidates!; track item.id) {
+                  <div
+                    class="n-page-list__row n-page-list__row--clickable"
+                    role="link"
+                    tabindex="0"
+                    (click)="abrirItem('open_opportunities', $any(item))"
+                    (keydown.enter)="abrirItem('open_opportunities', $any(item))"
+                  >
+                    <div class="n-page-list__row-main">
+                      <div class="n-page-list__row-title">{{ item.title }}</div>
+                      <div class="n-page-list__row-meta">
+                        {{ item.person_name || 'Sem pessoa' }} · {{ rotuloEtapa(item.stage) }}
+                      </div>
+                    </div>
+                    <span class="n-page-list__chevron material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <section class="opp-insights__block">
+            <header class="opp-insights__block-head">
+              <div>
+                <div class="n-page-list__row-title">Retornos atrasados</div>
+                <div class="n-page-list__row-meta">Pendências de retorno com data vencida</div>
+              </div>
+              <nord-badge variant="neutral">{{ insights()!.overdue_followups?.length || 0 }}</nord-badge>
+            </header>
+            @if ((insights()!.overdue_followups?.length || 0) === 0) {
+              <div class="opp-insights__empty">
+                <nord-empty-state>
+                  <h2>Nenhum retorno atrasado</h2>
+                  <p>Os retornos em atraso aparecerão nesta lista.</p>
+                </nord-empty-state>
+              </div>
+            } @else {
+              <div class="n-page-list__table">
+                @for (item of insights()!.overdue_followups!; track $index) {
+                  <div
+                    class="n-page-list__row n-page-list__row--clickable"
+                    role="link"
+                    tabindex="0"
+                    (click)="abrirItem('overdue_followups', item)"
+                    (keydown.enter)="abrirItem('overdue_followups', item)"
+                  >
+                    <div class="n-page-list__row-main">
+                      <div class="n-page-list__row-title">{{ itemTitulo(item) }}</div>
+                      <div class="n-page-list__row-meta">{{ itemSub(item) }}</div>
+                    </div>
+                    <span class="n-page-list__chevron material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        </div>
+      </div>
+    }
+  } @else {
+    <div class="n-page-list__panel opp-filters">
+      <nord-button-group aria-label="Filtro por etapa">
+        @for (etapa of etapas; track etapa.id) {
+          <nord-button
+            type="button"
+            size="s"
+            [attr.variant]="filtroEtapa() === etapa.id ? 'primary' : 'default'"
+            (click)="filtroEtapa.set(etapa.id)"
+          >
+            {{ etapa.label }}
+          </nord-button>
+        }
+      </nord-button-group>
+    </div>
+
+    @if (pipelineFiltrado().length === 0) {
+      <div class="n-page-list__empty">
+        <nord-empty-state>
+          <h2>Nenhuma oportunidade</h2>
+          <p>Crie a primeira oportunidade ou ajuste o filtro de etapa.</p>
+          <nord-button variant="primary" type="button" (click)="abrirNovaOportunidade()">
+            <span class="material-symbols-outlined gestgo-mi gestgo-mi--s" aria-hidden="true">add</span>
+            Nova oportunidade
+          </nord-button>
+        </nord-empty-state>
+      </div>
+    } @else {
+      <div class="n-page-list__table">
+        @for (item of pipelineFiltrado(); track item.id) {
+          <div class="n-page-list__row">
+            <div class="n-page-list__row-main">
+              <div class="n-page-list__row-title">{{ item.title }}</div>
+              <div class="n-page-list__row-meta">
+                {{ item.person_name || 'Sem pessoa vinculada' }}
+                · {{ formatarValor(item.estimated_value) }}
+                · {{ formatarData(item.updated_at) }}
+              </div>
+            </div>
+            <div class="n-page-list__actions opp-row-actions">
+              <z-combobox
+                class="opp-stage-combo"
+                zWidth="sm"
+                buttonSize="control"
+                [options]="opcoesEtapa"
+                [value]="item.stage"
+                [searchable]="false"
+                [clearable]="false"
+                placeholder="Etapa"
+                ariaLabel="Etapa da oportunidade"
+                (zValueChange)="alterarEtapa(item, $event)"
+              />
+              @if (item.person_id) {
+                <a [routerLink]="['/pessoas', item.person_id]" class="opp-link">Pessoa</a>
+              }
+              <nord-button
+                type="button"
+                square
+                variant="plain"
+                size="s"
+                class="n-page-list__icon-btn--danger"
+                aria-label="Excluir"
+                (click)="excluir(item)"
+              >
+                <span class="material-symbols-outlined gestgo-mi gestgo-mi--s" aria-hidden="true">delete</span>
+              </nord-button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+<nord-modal
+  #novaOppModal
+  size="m"
+  aria-labelledby="opp-nova-title"
+  (close)="onNovaOportunidadeClose()"
+>
+  <h2 slot="header" id="opp-nova-title">Nova oportunidade</h2>
+  <div class="opp-create__grid">
+    <nord-input
+      label="Título"
+      expand
+      placeholder="Ex.: Interesse em harmonização"
+      [attr.value]="novaTitulo()"
+      (input)="novaTitulo.set($any($event.target).value)"
+    ></nord-input>
+    <nord-input
+      label="ID da pessoa (opcional)"
+      expand
+      placeholder="Ex.: 12"
+      [attr.value]="novaPessoaId()"
+      (input)="novaPessoaId.set($any($event.target).value)"
+    ></nord-input>
+    <div class="opp-field">
+      <span class="n-muted n-small" id="opp-nova-etapa-label">Etapa</span>
+      <z-combobox
+        zWidth="full"
+        buttonSize="control"
+        [options]="opcoesEtapa"
+        [value]="novaEtapa()"
+        [searchable]="false"
+        [clearable]="false"
+        placeholder="Selecione a etapa"
+        ariaLabel="Etapa"
+        ariaDescribedBy="opp-nova-etapa-label"
+        (zValueChange)="novaEtapa.set($event || 'new')"
+      />
+    </div>
+    <nord-input
+      label="Valor estimado"
+      expand
+      placeholder="0,00"
+      [attr.value]="novaValor()"
+      (input)="novaValor.set($any($event.target).value)"
+    ></nord-input>
+    <nord-input
+      class="opp-create__wide"
+      label="Origem"
+      expand
+      placeholder="Instagram, indicação…"
+      [attr.value]="novaOrigem()"
+      (input)="novaOrigem.set($any($event.target).value)"
+    ></nord-input>
+  </div>
+  <nord-button-group slot="footer" variant="spaced">
+    <nord-button expand type="button" variant="default" [attr.disabled]="salvando() || null" (click)="fecharNovaOportunidade()">
+      Cancelar
+    </nord-button>
+    <nord-button
+      expand
+      type="button"
+      variant="primary"
+      [attr.loading]="salvando() || null"
+      [attr.disabled]="salvando() || null"
+      (click)="criarOportunidade()"
+    >
+      Criar oportunidade
+    </nord-button>
+  </nord-button-group>
+</nord-modal>
