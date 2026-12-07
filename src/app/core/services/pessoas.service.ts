@@ -230,6 +230,53 @@ export class PessoasService {
       .get<{ data: PessoaHistoricoItem[] }>(`/pessoas/${id}/historico-documental`, { per_page: perPage })
       .pipe(map((r) => r.data ?? []));
   }
+
+  getRelationship(id: number): Observable<PessoaRelationshipOverview> {
+    return this.api
+      .get<{ data: PessoaRelationshipOverview }>(`/pessoas/${id}/relationship`)
+      .pipe(map((r) => r.data));
+  }
+
+  createRelationshipNote(
+    id: number,
+    payload: { body: string; category?: string | null },
+  ): Observable<PessoaRelationshipNote> {
+    return this.api
+      .post<{ data: PessoaRelationshipNote }>(`/pessoas/${id}/relationship/notes`, payload)
+      .pipe(map((r) => r.data));
+  }
+
+  deleteRelationshipNote(personId: number, noteId: number): Observable<{ id: number; deleted: boolean }> {
+    return this.api
+      .delete<{ data: { id: number; deleted: boolean } }>(`/pessoas/${personId}/relationship/notes/${noteId}`)
+      .pipe(map((r) => r.data));
+  }
+
+  assignRelationshipTag(
+    personId: number,
+    payload: { name?: string; tag_id?: number; color?: string | null },
+  ): Observable<PessoaRelationshipTag> {
+    return this.api
+      .post<{ data: PessoaRelationshipTag }>(`/pessoas/${personId}/relationship/tags`, payload)
+      .pipe(map((r) => r.data));
+  }
+
+  removeRelationshipTag(personId: number, tagId: number): Observable<{ person_id: number; tag_id: number; deleted: boolean }> {
+    return this.api
+      .delete<{ data: { person_id: number; tag_id: number; deleted: boolean } }>(
+        `/pessoas/${personId}/relationship/tags/${tagId}`,
+      )
+      .pipe(map((r) => r.data));
+  }
+
+  createRelationshipTask(
+    personId: number,
+    payload: { title: string; description?: string | null; priority?: string; due_at?: string | null },
+  ): Observable<PessoaRelationshipTask> {
+    return this.api
+      .post<{ data: PessoaRelationshipTask }>(`/pessoas/${personId}/relationship/tasks`, payload)
+      .pipe(map((r) => r.data));
+  }
 }
 
 export interface PessoaHistoricoItem {
@@ -247,4 +294,54 @@ export interface PessoaHistoricoItem {
   signed_at?: string | null;
   channel?: string | null;
   route_hint?: string | null;
+}
+
+export interface PessoaRelationshipNote {
+  id: number;
+  person_id?: number;
+  organization_id?: number;
+  author_user_id?: number;
+  category?: string | null;
+  body: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface PessoaRelationshipTag {
+  id: number;
+  name: string;
+  color?: string | null;
+  organization_id?: number;
+  assigned_at?: string;
+}
+
+export interface PessoaRelationshipTask {
+  id: number;
+  title: string;
+  description?: string | null;
+  status?: string;
+  priority?: string;
+  due_at?: string | null;
+  created_at?: string;
+  completed_at?: string | null;
+}
+
+export interface PessoaRelationshipTimelineItem {
+  type?: string;
+  title?: string;
+  description?: string | null;
+  occurred_at?: string | null;
+  ref_type?: string | null;
+  ref_id?: string | number | null;
+}
+
+export interface PessoaRelationshipOverview {
+  person_id: number;
+  notes: PessoaRelationshipNote[];
+  tags: PessoaRelationshipTag[];
+  tasks: PessoaRelationshipTask[];
+  notes_count?: number;
+  tags_count?: number;
+  open_tasks_count?: number;
+  timeline?: PessoaRelationshipTimelineItem[];
 }

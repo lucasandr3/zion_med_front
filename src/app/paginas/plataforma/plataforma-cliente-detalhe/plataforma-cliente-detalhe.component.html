@@ -39,6 +39,12 @@
                 <g-badge [zType]="badgeTipoStatus(status)" zShape="pill">{{ rotuloStatusAssinaturaCobranca(status) }}</g-badge>
               }
             }
+            @if (detail.commercial?.commercial_stage; as etapa) {
+              <g-badge zType="outline" zShape="pill">{{ rotuloEtapaComercial(etapa) }}</g-badge>
+            }
+            @if (detail.commercial?.adoption_stage; as adocao) {
+              <g-badge zType="secondary" zShape="pill">{{ rotuloEtapaAdocao(adocao) }}</g-badge>
+            }
           </div>
           <p>{{ detail.tenant.slug }} · #{{ detail.tenant.id }} · Cadastro {{ formatarDataHora(detail.tenant.created_at) }} · Atualizado {{ formatarDataHora(detail.tenant.updated_at) }}</p>
           <p class="cliente-profile__summary">
@@ -51,9 +57,12 @@
       </section>
 
       <nav class="cliente-tabs" aria-label="Seções da ficha">
-        <button type="button" [class.is-active]="abaAtiva() === 'visao'" [attr.aria-selected]="abaAtiva() === 'visao'" (click)="abaAtiva.set('visao')">Visão geral</button>
-        <button type="button" [class.is-active]="abaAtiva() === 'atividade'" [attr.aria-selected]="abaAtiva() === 'atividade'" (click)="abaAtiva.set('atividade')">Atividade</button>
-        <button type="button" [class.is-active]="abaAtiva() === 'empresas'" [attr.aria-selected]="abaAtiva() === 'empresas'" (click)="abaAtiva.set('empresas')">Empresas ({{ detail.clinics.length }})</button>
+        <button type="button" [class.is-active]="abaAtiva() === 'visao'" [attr.aria-selected]="abaAtiva() === 'visao'" (click)="selecionarAba('visao')">Visão geral</button>
+        <button type="button" [class.is-active]="abaAtiva() === 'relacionamento'" [attr.aria-selected]="abaAtiva() === 'relacionamento'" (click)="selecionarAba('relacionamento')">Relacionamento</button>
+        <button type="button" [class.is-active]="abaAtiva() === 'notas'" [attr.aria-selected]="abaAtiva() === 'notas'" (click)="selecionarAba('notas')">Notas</button>
+        <button type="button" [class.is-active]="abaAtiva() === 'tarefas'" [attr.aria-selected]="abaAtiva() === 'tarefas'" (click)="selecionarAba('tarefas')">Tarefas</button>
+        <button type="button" [class.is-active]="abaAtiva() === 'atividade'" [attr.aria-selected]="abaAtiva() === 'atividade'" (click)="selecionarAba('atividade')">Atividade</button>
+        <button type="button" [class.is-active]="abaAtiva() === 'empresas'" [attr.aria-selected]="abaAtiva() === 'empresas'" (click)="selecionarAba('empresas')">Empresas ({{ detail.clinics.length }})</button>
       </nav>
 
       @if (abaAtiva() === 'visao') {
@@ -63,6 +72,72 @@
               <span class="material-symbols-outlined" aria-hidden="true">lock</span>
               <div><strong>O acesso deste cliente está bloqueado</strong><p>Revise a assinatura e a situação da cobrança nas informações abaixo.</p></div>
             </div>
+          }
+
+          @if (detail.commercial) {
+            <section class="cliente-info-card cliente-crm-resumo">
+              <div class="cliente-card-heading">
+                <span class="cliente-card-eyebrow">Relacionamento comercial</span>
+                <div class="cliente-crm-quick">
+                  <nord-button type="button" variant="default" size="s" (click)="irParaAba('notas')">
+                    <span class="material-symbols-outlined gestgo-mi gestgo-mi--s" aria-hidden="true">sticky_note_2</span>
+                    Adicionar anotação
+                  </nord-button>
+                  <nord-button type="button" variant="default" size="s" (click)="irParaAba('tarefas')">
+                    <span class="material-symbols-outlined gestgo-mi gestgo-mi--s" aria-hidden="true">task_alt</span>
+                    Criar tarefa
+                  </nord-button>
+                </div>
+              </div>
+              <dl class="cliente-crm-resumo-dl">
+                <dt>Etapa comercial</dt>
+                <dd>{{ rotuloEtapaComercial(detail.commercial.commercial_stage) }}</dd>
+                <dt>Adoção</dt>
+                <dd>{{ rotuloEtapaAdocao(detail.commercial.adoption_stage) }}</dd>
+                <dt>Último contato</dt>
+                <dd>{{ formatarDataHora(detail.commercial.last_contact_at) }}</dd>
+                <dt>Próximo contato</dt>
+                <dd>{{ formatarDataHora(detail.commercial.next_contact_at) }}</dd>
+                <dt>Origem</dt>
+                <dd>{{ detail.commercial.lead_origin || '—' }}</dd>
+                <dt>Canal</dt>
+                <dd>{{ detail.commercial.acquisition_channel || '—' }}</dd>
+                <dt>Saúde da conta</dt>
+                <dd>
+                  {{ rotuloHealth(detail.commercial.health_label || health()?.label) }}
+                  @if (detail.commercial.health_score != null || health()?.score != null) {
+                    · {{ detail.commercial.health_score ?? health()?.score }} pts
+                  }
+                </dd>
+              </dl>
+              <div class="cliente-crm-quick" style="margin-top: 0.75rem">
+                <nord-button type="button" variant="default" size="s" [attr.loading]="healthAvaliando() || null" [attr.disabled]="healthAvaliando() || null" (click)="avaliarSaude()">
+                  Calcular saúde
+                </nord-button>
+              </div>
+              @if (health()?.disclaimer) {
+                <p class="cliente-crm-empty" style="margin-top: 0.5rem">{{ health()!.disclaimer }}</p>
+              }
+              @if (health()?.criteria?.length) {
+                <ul class="cliente-health-criteria">
+                  @for (c of health()!.criteria!; track c.name) {
+                    <li><strong>{{ c.name }}</strong> · {{ c.points }}/{{ c.weight }} · {{ c.detail }}</li>
+                  }
+                </ul>
+              }
+            </section>
+          } @else {
+            <section class="cliente-info-card cliente-crm-resumo">
+              <div class="cliente-card-heading">
+                <span class="cliente-card-eyebrow">Relacionamento comercial</span>
+                <div class="cliente-crm-quick">
+                  <nord-button type="button" variant="default" size="s" (click)="irParaAba('notas')">Adicionar anotação</nord-button>
+                  <nord-button type="button" variant="default" size="s" (click)="irParaAba('tarefas')">Criar tarefa</nord-button>
+                  <nord-button type="button" variant="primary" size="s" (click)="irParaAba('relacionamento')">Preencher perfil</nord-button>
+                </div>
+              </div>
+              <p class="cliente-crm-empty">Nenhum dado comercial cadastrado ainda. Use a aba Relacionamento para registrar origem, etapa e acompanhamento.</p>
+            </section>
           }
 
           @if (clinicaPrincipal(detail); as principal) {
@@ -105,19 +180,251 @@
         </div>
       }
 
+      @if (abaAtiva() === 'relacionamento') {
+        <div class="cliente-tab-stack">
+          <section class="cliente-info-card">
+            <div class="cliente-card-heading">
+              <span class="cliente-card-eyebrow">Perfil comercial</span>
+              <small>Conta comercial (tenant)</small>
+            </div>
+            <div class="cliente-crm-form">
+              <label class="cliente-field">
+                <span>Etapa comercial</span>
+                <select [value]="valorCommercial('commercial_stage')" (change)="onCommercialSelect('commercial_stage', $event)">
+                  <option value="">— Selecionar —</option>
+                  @for (opt of etapasComerciais; track opt.id) {
+                    <option [value]="opt.id">{{ opt.label }}</option>
+                  }
+                </select>
+              </label>
+              <label class="cliente-field">
+                <span>Etapa de adoção</span>
+                <select [value]="valorCommercial('adoption_stage')" (change)="onCommercialSelect('adoption_stage', $event)">
+                  <option value="">— Selecionar —</option>
+                  @for (opt of etapasAdocao; track opt.id) {
+                    <option [value]="opt.id">{{ opt.label }}</option>
+                  }
+                </select>
+              </label>
+              <label class="cliente-field">
+                <span>Origem do lead</span>
+                <input type="text" [value]="valorCommercial('lead_origin')" (input)="patchCommercial('lead_origin', ($any($event.target).value))" placeholder="Ex.: site, indicação" />
+              </label>
+              <label class="cliente-field">
+                <span>Canal de aquisição</span>
+                <input type="text" [value]="valorCommercial('acquisition_channel')" (input)="patchCommercial('acquisition_channel', ($any($event.target).value))" />
+              </label>
+              <label class="cliente-field">
+                <span>Campanha</span>
+                <input type="text" [value]="valorCommercial('campaign')" (input)="patchCommercial('campaign', ($any($event.target).value))" />
+              </label>
+              <label class="cliente-field">
+                <span>UTM source</span>
+                <input type="text" [value]="valorCommercial('utm_source')" (input)="patchCommercial('utm_source', ($any($event.target).value))" />
+              </label>
+              <label class="cliente-field">
+                <span>UTM medium</span>
+                <input type="text" [value]="valorCommercial('utm_medium')" (input)="patchCommercial('utm_medium', ($any($event.target).value))" />
+              </label>
+              <label class="cliente-field">
+                <span>UTM campaign</span>
+                <input type="text" [value]="valorCommercial('utm_campaign')" (input)="patchCommercial('utm_campaign', ($any($event.target).value))" />
+              </label>
+              <label class="cliente-field">
+                <span>Último contato</span>
+                <input type="datetime-local" [value]="paraInputDatetime(commercialForm().last_contact_at)" (input)="patchCommercial('last_contact_at', ($any($event.target).value))" />
+              </label>
+              <label class="cliente-field">
+                <span>Próximo contato</span>
+                <input type="datetime-local" [value]="paraInputDatetime(commercialForm().next_contact_at)" (input)="patchCommercial('next_contact_at', ($any($event.target).value))" />
+              </label>
+              <label class="cliente-field cliente-field--wide">
+                <span>Potencial de expansão</span>
+                <input type="text" [value]="valorCommercial('expansion_potential')" (input)="patchCommercial('expansion_potential', ($any($event.target).value))" />
+              </label>
+              <label class="cliente-field cliente-field--wide">
+                <span>Motivo de perda</span>
+                <input type="text" [value]="valorCommercial('loss_reason')" (input)="patchCommercial('loss_reason', ($any($event.target).value))" />
+              </label>
+              <label class="cliente-field cliente-field--wide">
+                <span>Motivo de cancelamento</span>
+                <input type="text" [value]="valorCommercial('cancellation_reason')" (input)="patchCommercial('cancellation_reason', ($any($event.target).value))" />
+              </label>
+            </div>
+            <div class="cliente-crm-form-actions">
+              <nord-button type="button" variant="primary" size="m" [attr.loading]="commercialSalvando() || null" [attr.disabled]="commercialSalvando() || null" (click)="salvarComercial()">
+                Salvar perfil comercial
+              </nord-button>
+              @if (detail.commercial?.updated_at) {
+                <small>Atualizado {{ formatarDataHora(detail.commercial?.updated_at) }}</small>
+              }
+            </div>
+          </section>
+        </div>
+      }
+
+      @if (abaAtiva() === 'notas') {
+        <div class="cliente-tab-stack">
+          <section class="cliente-info-card">
+            <span class="cliente-card-eyebrow">Nova anotação</span>
+            <div class="cliente-nota-create">
+              <label class="cliente-field cliente-field--wide">
+                <span>Categoria</span>
+                <select [value]="novaNotaCategoria()" (change)="onNovaNotaCategoria($event)">
+                  @for (cat of categoriasNota; track cat.id) {
+                    <option [value]="cat.id">{{ cat.label }}</option>
+                  }
+                </select>
+              </label>
+              <label class="cliente-field cliente-field--wide">
+                <span>Conteúdo</span>
+                <textarea rows="3" placeholder="Registre o contexto do contato ou decisão..." [value]="novaNotaCorpo()" (input)="onNovaNotaInput($event)"></textarea>
+              </label>
+              <nord-button type="button" variant="primary" size="m" [attr.disabled]="salvandoNota() || null" [attr.loading]="salvandoNota() || null" (click)="criarNota()">
+                Adicionar nota
+              </nord-button>
+            </div>
+          </section>
+
+          <section class="cliente-info-card">
+            <div class="cliente-card-heading">
+              <span class="cliente-card-eyebrow">Notas internas</span>
+              <small>{{ notas().length }} {{ notas().length === 1 ? 'registro' : 'registros' }}</small>
+            </div>
+            @if (notasCarregando()) {
+              <p class="cliente-crm-empty">Carregando notas…</p>
+            } @else if (notas().length === 0) {
+              <zm-empty-state title="Nenhuma nota" description="As anotações internas sobre este cliente aparecerão aqui." />
+            } @else {
+              <ul class="cliente-nota-list">
+                @for (nota of notas(); track nota.id) {
+                  <li>
+                    <div class="cliente-nota-head">
+                      <g-badge zType="outline" zShape="pill">{{ rotuloCategoriaNota(nota.category) }}</g-badge>
+                      <small>{{ formatarDataHora(nota.created_at) }}</small>
+                    </div>
+                    <p class="cliente-nota-body">{{ nota.body }}</p>
+                    <nord-button
+                      type="button"
+                      variant="default"
+                      size="s"
+                      [attr.disabled]="excluindoNotaId() === nota.id || null"
+                      [attr.loading]="excluindoNotaId() === nota.id || null"
+                      (click)="excluirNota(nota)"
+                    >
+                      Excluir
+                    </nord-button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        </div>
+      }
+
+      @if (abaAtiva() === 'tarefas') {
+        <div class="cliente-tab-stack">
+          <section class="cliente-info-card">
+            <span class="cliente-card-eyebrow">Nova tarefa</span>
+            <div class="cliente-tarefa-create">
+              <label class="cliente-field cliente-field--wide">
+                <span>Título</span>
+                <input type="text" placeholder="Ex.: Ligar para acompanhar trial" [value]="novaTarefaTitulo()" (input)="onNovaTarefaTitulo($event)" />
+              </label>
+              <label class="cliente-field cliente-field--wide">
+                <span>Descrição</span>
+                <textarea rows="2" placeholder="Opcional" [value]="novaTarefaDescricao()" (input)="onNovaTarefaDescricao($event)"></textarea>
+              </label>
+              <label class="cliente-field">
+                <span>Prioridade</span>
+                <select [value]="novaTarefaPrioridade()" (change)="onNovaTarefaPrioridade($event)">
+                  @for (p of prioridadesTarefa; track p.id) {
+                    <option [value]="p.id">{{ p.label }}</option>
+                  }
+                </select>
+              </label>
+              <nord-button type="button" variant="primary" size="m" [attr.disabled]="salvandoTarefa() || null" [attr.loading]="salvandoTarefa() || null" (click)="criarTarefa()">
+                Criar tarefa
+              </nord-button>
+            </div>
+          </section>
+
+          <section class="cliente-info-card">
+            <div class="cliente-card-heading">
+              <span class="cliente-card-eyebrow">Tarefas do cliente</span>
+              <small>{{ tarefas().length }} {{ tarefas().length === 1 ? 'tarefa' : 'tarefas' }}</small>
+            </div>
+            @if (tarefasCarregando()) {
+              <p class="cliente-crm-empty">Carregando tarefas…</p>
+            } @else if (tarefas().length === 0) {
+              <zm-empty-state title="Nenhuma tarefa" description="Crie acompanhamentos comerciais para este cliente." />
+            } @else {
+              <ul class="cliente-tarefa-list">
+                @for (task of tarefas(); track task.id) {
+                  <li [class.is-done]="!tarefaAberta(task)">
+                    <div class="cliente-tarefa-head">
+                      <strong>{{ task.title }}</strong>
+                      <div class="cliente-tarefa-badges">
+                        <g-badge [zType]="task.priority === 'high' ? 'destructive' : 'outline'" zShape="pill">{{ rotuloPrioridadeTarefa(task.priority) }}</g-badge>
+                        <g-badge zType="secondary" zShape="pill">{{ rotuloStatusTarefa(task.status) }}</g-badge>
+                      </div>
+                    </div>
+                    @if (task.description) {
+                      <p class="cliente-tarefa-desc">{{ task.description }}</p>
+                    }
+                    <small class="cliente-tarefa-meta">Criada {{ formatarDataHora(task.created_at) }}</small>
+                    @if (tarefaAberta(task)) {
+                      <nord-button
+                        type="button"
+                        variant="default"
+                        size="s"
+                        [attr.disabled]="concluindoTarefaId() === task.id || null"
+                        [attr.loading]="concluindoTarefaId() === task.id || null"
+                        (click)="concluirTarefa(task)"
+                      >
+                        Concluir
+                      </nord-button>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        </div>
+      }
+
       @if (abaAtiva() === 'atividade') {
         <section class="cliente-info-card cliente-timeline-card">
-          <div class="cliente-card-heading"><span class="cliente-card-eyebrow">Linha do tempo</span><small>Eventos disponíveis no cadastro</small></div>
-          <ol class="cliente-timeline">
-            <li><span class="cliente-timeline__dot is-success"></span><div><strong>Cadastro criado</strong><small>{{ formatarDataHora(detail.tenant.created_at) }}</small></div></li>
-            @for (clinic of detail.clinics; track clinic.id) {
-              <li><span class="cliente-timeline__dot"></span><div><strong>Empresa vinculada: {{ clinic.name }}</strong><small>{{ formatarDataHora(clinic.created_at) }}</small></div></li>
-              @if (clinic.trial_ends_at) {
-                <li><span class="cliente-timeline__dot is-warning"></span><div><strong>Fim do período de teste</strong><small>{{ formatarData(clinic.trial_ends_at) }} · {{ clinic.name }}</small></div></li>
+          <div class="cliente-card-heading">
+            <span class="cliente-card-eyebrow">Linha do tempo</span>
+            <small>@if (timelineTemApi()) { Eventos do relacionamento } @else { Eventos disponíveis no cadastro }</small>
+          </div>
+          @if (timelineCarregando()) {
+            <p class="cliente-crm-empty">Carregando linha do tempo…</p>
+          } @else if (timelineTemApi()) {
+            <ol class="cliente-timeline">
+              @for (evento of timeline()!.items; track $index) {
+                <li>
+                  <span [class]="'cliente-timeline__dot ' + dotClasseTimeline(evento)"></span>
+                  <div>
+                    <strong>{{ evento.description }}</strong>
+                    <small>{{ formatarDataHora(evento.occurred_at) }}@if (evento.type) { · {{ evento.type }} }</small>
+                  </div>
+                </li>
               }
-            }
-            <li><span class="cliente-timeline__dot"></span><div><strong>Última atualização do cliente</strong><small>{{ formatarDataHora(detail.tenant.updated_at) }}</small></div></li>
-          </ol>
+            </ol>
+          } @else {
+            <ol class="cliente-timeline">
+              <li><span class="cliente-timeline__dot is-success"></span><div><strong>Cadastro criado</strong><small>{{ formatarDataHora(detail.tenant.created_at) }}</small></div></li>
+              @for (clinic of detail.clinics; track clinic.id) {
+                <li><span class="cliente-timeline__dot"></span><div><strong>Empresa vinculada: {{ clinic.name }}</strong><small>{{ formatarDataHora(clinic.created_at) }}</small></div></li>
+                @if (clinic.trial_ends_at) {
+                  <li><span class="cliente-timeline__dot is-warning"></span><div><strong>Fim do período de teste</strong><small>{{ formatarData(clinic.trial_ends_at) }} · {{ clinic.name }}</small></div></li>
+                }
+              }
+              <li><span class="cliente-timeline__dot"></span><div><strong>Última atualização do cliente</strong><small>{{ formatarDataHora(detail.tenant.updated_at) }}</small></div></li>
+            </ol>
+          }
         </section>
       }
 

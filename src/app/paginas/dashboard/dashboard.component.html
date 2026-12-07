@@ -77,8 +77,8 @@
         <nav class="dashboard-quick" aria-label="Acesso rápido">
           @for (item of [
             { route: '/pessoas', icon: 'group', title: 'Pessoas', subtitle: 'Cadastros e histórico' },
+            { route: '/oportunidades', icon: 'trending_up', title: 'Oportunidades', subtitle: 'O que fazer hoje' },
             { route: '/templates', icon: 'description', title: 'Modelos', subtitle: 'Gerenciar fichas' },
-            { route: '/links-publicos', icon: 'add_link', title: 'Links públicos', subtitle: 'Compartilhar formulários' },
             { route: '/protocolos', icon: 'fact_check', title: 'Protocolos', subtitle: 'Revisar respostas' }
           ]; track item.route) {
             <a [routerLink]="item.route">

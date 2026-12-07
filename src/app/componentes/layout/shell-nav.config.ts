@@ -51,6 +51,7 @@ export const SHELL_NAV_APP: ShellNavItem[] = [
   { route: '/envios', label: 'Envios de documento', icon: 'send', permissionsAny: ['templates.manage', 'submissions.view'] },
   { route: '/protocolos', label: 'Protocolos', icon: 'inbox', permission: 'submissions.view' },
   { route: '/pessoas', label: 'Pessoas', icon: 'group', permission: 'submissions.view' },
+  { route: '/oportunidades', label: 'Oportunidades', icon: 'trending_up', permission: 'submissions.view' },
   { route: '/agenda', label: 'Agenda', icon: 'calendar_month', permission: 'organization.manage' },
   { route: '/servicos', label: 'Serviços', icon: 'layers', permission: 'organization.manage' },
   { route: '/notificacoes', label: 'Notificações', icon: 'notifications', permission: 'notifications.access', badge: 'notifications' },
@@ -78,6 +79,7 @@ export const SHELL_NAV_SIDEBAR: ShellNavSection[] = [
     items: [
       { route: '/dashboard', label: 'Dashboard', icon: 'bar_chart', permission: 'dashboard.access', exact: true },
       { route: '/pessoas', label: 'Pessoas', icon: 'group', permission: 'submissions.view' },
+      { route: '/oportunidades', label: 'Oportunidades', icon: 'trending_up', permission: 'submissions.view' },
       { route: '/agenda', label: 'Agenda', icon: 'calendar_month', permission: 'organization.manage' },
       { route: '/servicos', label: 'Serviços', icon: 'layers', permission: 'organization.manage' },
       {
@@ -227,6 +229,7 @@ export const SHELL_NAV_PLATAFORMA_SIDEBAR: ShellNavSection[] = [
     icon: 'bar_chart',
     items: [
       { route: '/plataforma', label: 'Dashboard', icon: 'bar_chart', exact: true, permission: 'platform.admin' },
+      { route: '/plataforma/atencao', label: 'Central de atenção', icon: 'priority_high', exact: true, permission: 'platform.admin' },
     ],
   },
   {
@@ -245,6 +248,7 @@ export const SHELL_NAV_PLATAFORMA_SIDEBAR: ShellNavSection[] = [
           '/plataforma/organizacoes-online',
           '/plataforma/leads',
           '/plataforma/trafego-landing',
+          '/plataforma/atencao',
         ],
       },
       {

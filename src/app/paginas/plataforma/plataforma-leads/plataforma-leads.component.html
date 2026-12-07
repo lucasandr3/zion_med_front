@@ -1,8 +1,14 @@
 <div class="n-page-list__toolbar">
   <div class="n-page-list__toolbar-start">
     <span class="n-muted n-small">
-      {{ leads().length }} {{ leads().length === 1 ? 'lead' : 'leads' }} cadastrados
+      {{ leadsFiltrados().length }} de {{ leads().length }}
+      {{ leads().length === 1 ? 'lead' : 'leads' }}
     </span>
+  </div>
+  <div class="n-page-list__toolbar-end">
+    <nord-button type="button" variant="default" size="m" (click)="carregar()">
+      Atualizar
+    </nord-button>
   </div>
 </div>
 
@@ -19,25 +25,67 @@
   } @else if (leads().length === 0) {
     <div class="n-page-list__empty">
       <nord-empty-state>
-        <h2>Nenhum lead cadastrado.</h2>
+        <h2>Nenhum lead cadastrado</h2>
         <p>Novos leads capturados pela landing page aparecerão aqui.</p>
       </nord-empty-state>
     </div>
   } @else {
-    <div class="n-page-list__table">
-      @for (lead of leads(); track lead.id) {
-        <div class="n-page-list__row">
-          <div class="n-page-list__row-main">
-            <div class="n-page-list__row-title">{{ lead.name }}</div>
-            <div class="n-page-list__row-meta">
-              {{ lead.email || '—' }}
-              · {{ lead.phone || '—' }}
-              · {{ lead.clinic || '—' }}
-              · {{ formatarData(lead.created_at) }}
+    <div class="n-page-list__panel leads-filters">
+      <nord-button-group aria-label="Filtro por etapa">
+        @for (etapa of filtrosEtapa; track etapa.id) {
+          <nord-button
+            type="button"
+            size="s"
+            [attr.variant]="filtroEtapa() === etapa.id ? 'primary' : 'default'"
+            (click)="filtroEtapa.set(etapa.id)"
+          >
+            {{ etapa.label }}
+          </nord-button>
+        }
+      </nord-button-group>
+    </div>
+
+    @if (leadsFiltrados().length === 0) {
+      <div class="n-page-list__empty">
+        <nord-empty-state>
+          <h2>Nenhum lead nesta etapa</h2>
+          <p>Ajuste o filtro para ver outros leads.</p>
+        </nord-empty-state>
+      </div>
+    } @else {
+      <div class="n-page-list__table">
+        @for (lead of leadsFiltrados(); track lead.id) {
+          <div class="n-page-list__row">
+            <div class="n-page-list__row-main">
+              <div class="n-page-list__row-title">{{ lead.name }}</div>
+              <div class="n-page-list__row-meta">
+                {{ lead.email || '—' }}
+                · {{ lead.phone || '—' }}
+                · {{ lead.clinic || '—' }}
+                · {{ formatarData(lead.created_at) }}
+              </div>
+              @if (lead.message) {
+                <div class="n-page-list__row-meta">{{ lead.message }}</div>
+              }
+            </div>
+            <div class="n-page-list__actions leads-row-actions">
+              <z-combobox
+                class="leads-stage-combo"
+                zWidth="sm"
+                buttonSize="control"
+                [options]="opcoesEtapa"
+                [value]="lead.commercial_stage || 'new'"
+                [searchable]="false"
+                [clearable]="false"
+                [zDisabled]="salvandoId() === lead.id"
+                placeholder="Etapa"
+                ariaLabel="Etapa comercial do lead"
+                (zValueChange)="alterarEtapa(lead, $event)"
+              />
             </div>
           </div>
-        </div>
-      }
-    </div>
+        }
+      </div>
+    }
   }
 </div>

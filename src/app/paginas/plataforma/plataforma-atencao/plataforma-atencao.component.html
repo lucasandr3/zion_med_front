@@ -1,0 +1,154 @@
+<div class="n-page-list__toolbar">
+  <div class="n-page-list__toolbar-start">
+    <span class="n-muted n-small">
+      @if (listaPronta() && !estadoErro()) {
+        {{ totalPendencias() }} pendência{{ totalPendencias() === 1 ? '' : 's' }} de atenção
+      } @else {
+        Contas e leads que precisam de acompanhamento
+      }
+    </span>
+  </div>
+  <div class="n-page-list__toolbar-end">
+    @if (automationEnabled() !== null) {
+      <nord-button
+        type="button"
+        size="m"
+        [attr.loading]="automationRunning() || null"
+        [attr.disabled]="automationRunning() || null"
+        (click)="rodarAutomacao(true)"
+      >
+        Simular
+      </nord-button>
+      <nord-button
+        type="button"
+        size="m"
+        variant="primary"
+        [attr.loading]="automationRunning() || null"
+        [attr.disabled]="automationRunning() || !automationEnabled() || null"
+        (click)="rodarAutomacao(false)"
+      >
+        Executar varredura
+      </nord-button>
+    }
+    <nord-button type="button" variant="default" size="m" (click)="carregar()">
+      Atualizar
+    </nord-button>
+  </div>
+</div>
+
+<div class="n-page-list__content">
+  @if (showSkeleton()) {
+    <div class="n-page-list__panel"><app-list-skeleton [count]="5" /></div>
+  } @else if (!listaPronta()) {
+  } @else if (estadoErro()) {
+    <div class="n-page-list__panel">
+      <p class="n-muted n-small" style="color:var(--n-color-status-danger,#c62828)">
+        Não foi possível carregar a central de atenção.
+      </p>
+    </div>
+  } @else {
+    <div class="atencao-shell">
+      <section class="atencao-kpis" aria-label="Resumo da atenção">
+        @for (kpi of kpis(); track kpi.label) {
+          <article class="atencao-kpi" [class.atencao-kpi--accent]="kpi.accent">
+            <span class="atencao-kpi__label">{{ kpi.label }}</span>
+            <strong class="atencao-kpi__value">{{ kpi.value }}</strong>
+            <small>{{ kpi.hint }}</small>
+          </article>
+        }
+      </section>
+
+      @if (automationEnabled() !== null) {
+        <section class="atencao-auto">
+          <div class="atencao-auto__main">
+            <div class="n-page-list__row-title">Acompanhamento automático</div>
+            <div class="n-page-list__row-meta">
+              {{ automationEnabled() ? 'Ativo' : 'Desligado' }}
+              @if (automationSchedule()) {
+                · {{ automationSchedule() }}
+              }
+            </div>
+            @if (automationResult(); as result) {
+              <div class="n-page-list__row-meta">
+                Última execução{{ result['dry_run'] ? ' (simulação)' : '' }}:
+                {{ result['leads'] ?? 0 }} leads ·
+                {{ result['trials'] ?? 0 }} trials ·
+                {{ result['expansions'] ?? 0 }} expansões
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <div class="n-page-list__panel atencao-filters">
+        <nord-button-group aria-label="Assuntos da atenção">
+          @for (seg of segmentosComContagem(); track seg.id) {
+            <nord-button
+              type="button"
+              size="s"
+              [attr.variant]="segmento() === seg.id ? 'primary' : 'default'"
+              (click)="selecionarSegmento(seg.id)"
+            >
+              {{ seg.label }}
+              @if (seg.count > 0) {
+                ({{ seg.count }})
+              }
+            </nord-button>
+          }
+        </nord-button-group>
+      </div>
+
+      @if (totalPendencias() === 0) {
+        <div class="n-page-list__empty">
+          <nord-empty-state>
+            <h2>Nenhuma conta em atenção</h2>
+            <p>Quando houver leads sem contato, trials vencendo ou cobranças atrasadas, eles aparecem aqui.</p>
+          </nord-empty-state>
+        </div>
+      } @else if (categoriasVisiveis().length === 0) {
+        <div class="n-page-list__empty">
+          <nord-empty-state>
+            <h2>Nada neste assunto</h2>
+            <p>Escolha outro segmento acima para ver pendências.</p>
+          </nord-empty-state>
+        </div>
+      } @else {
+        <div class="n-page-list__table">
+          @for (row of categoriasVisiveis(); track row.key) {
+            <div class="n-page-list__row atencao-group">
+              <div class="n-page-list__row-main">
+                <div class="n-page-list__row-title">
+                  {{ row.cat.title }}
+                  <nord-badge variant="neutral">{{ row.cat.count }}</nord-badge>
+                </div>
+              </div>
+              <div class="n-page-list__actions">
+                @if (row.cat.route) {
+                  <nord-button type="button" size="s" variant="plain" (click)="verTodos(row.cat.route)">
+                    Ver todos
+                  </nord-button>
+                }
+              </div>
+            </div>
+
+            @for (item of row.cat.items.slice(0, 8); track itemTrack(item, $index)) {
+              <div
+                class="n-page-list__row n-page-list__row--clickable"
+                role="link"
+                tabindex="0"
+                (click)="abrirItem(item, row.cat.route)"
+                (keydown.enter)="abrirItem(item, row.cat.route)"
+              >
+                <div class="n-page-list__row-main">
+                  <div class="n-page-list__row-title">{{ itemTitulo(item) }}</div>
+                  <div class="n-page-list__row-meta">{{ itemSub(item) }}</div>
+                </div>
+                <span class="n-page-list__chevron material-symbols-outlined" aria-hidden="true">chevron_right</span>
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

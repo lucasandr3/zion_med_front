@@ -2,7 +2,19 @@ import { ChangeDetectorRef, Component, OnInit, inject, signal, CUSTOM_ELEMENTS_S
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
-import { PessoasService, PessoaDetalhe, PessoaHistoricoItem } from '../../core/services/pessoas.service';
+import {
+  PessoasService,
+  PessoaDetalhe,
+  PessoaHistoricoItem,
+  PessoaRelationshipNote,
+  PessoaRelationshipOverview,
+  PessoaRelationshipTag,
+  PessoaRelationshipTask,
+} from '../../core/services/pessoas.service';
+import {
+  CommercialOpportunity,
+  OportunidadesService,
+} from '../../core/services/oportunidades.service';
 import { ZmSkeletonPessoaDetalheComponent } from '../../shared/components/skeletons';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
@@ -17,8 +29,24 @@ import { openWhatsappShare } from '../../core/utils/whatsapp-share.util';
 import { ProductTelemetryService } from '../../core/services/product-telemetry.service';
 import type { Protocolo } from '../../core/services/protocolos.service';
 
-type AbaFicha = 'dados' | 'estatisticas' | 'protocolos' | 'historico';
+type AbaFicha = 'dados' | 'estatisticas' | 'protocolos' | 'historico' | 'relacionamento';
 type FiltroProtocolo = 'all' | 'pending' | 'approved' | 'rejected' | 'revoked';
+type CategoriaNotaRelacionamento =
+  | 'geral'
+  | 'contato'
+  | 'orcamento'
+  | 'retorno'
+  | 'agendamento'
+  | 'preferencia';
+
+const CATEGORIAS_NOTA_RELACIONAMENTO: Array<{ id: CategoriaNotaRelacionamento; label: string }> = [
+  { id: 'geral', label: 'Geral' },
+  { id: 'contato', label: 'Contato' },
+  { id: 'orcamento', label: 'Orçamento' },
+  { id: 'retorno', label: 'Retorno' },
+  { id: 'agendamento', label: 'Agendamento' },
+  { id: 'preferencia', label: 'Preferência' },
+];
 
 @Component({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -49,9 +77,24 @@ export class PessoasDetalheComponent implements OnInit {
   historicoCarregando = false;
   historicoErro = '';
 
+  relacionamento: PessoaRelationshipOverview | null = null;
+  relacionamentoCarregando = false;
+  relacionamentoErro = '';
+  relacionamentoSalvando = false;
+  readonly categoriasNotaRelacionamento = CATEGORIAS_NOTA_RELACIONAMENTO;
+  novaNotaCorpo = '';
+  novaNotaCategoria: CategoriaNotaRelacionamento = 'geral';
+  novaTagNome = '';
+  novaTarefaTitulo = '';
+  novaTarefaDescricao = '';
+  oportunidades: CommercialOpportunity[] = [];
+  novaOportunidadeTitulo = '';
+  novaOportunidadeValor = '';
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private pessoasService = inject(PessoasService);
+  private oportunidadesService = inject(OportunidadesService);
   private toast = inject(ToastService);
   private confirm = inject(ConfirmDialogService);
   private productTelemetry = inject(ProductTelemetryService);
@@ -138,6 +181,8 @@ export class PessoasDetalheComponent implements OnInit {
     this.carregando.set(true);
     this.erro = '';
     this.pessoa = null;
+    this.relacionamento = null;
+    this.relacionamentoErro = '';
 
     this.pessoasService
       .get(Number(id))
@@ -163,6 +208,9 @@ export class PessoasDetalheComponent implements OnInit {
     this.abaAtiva = aba;
     if (aba === 'historico' && this.pessoa && !this.historico.length && !this.historicoCarregando) {
       this.carregarHistorico();
+    }
+    if (aba === 'relacionamento' && this.pessoa && !this.relacionamento && !this.relacionamentoCarregando) {
+      this.carregarRelacionamento();
     }
   }
 
@@ -366,6 +414,307 @@ export class PessoasDetalheComponent implements OnInit {
       error: () => {
         this.historicoCarregando = false;
         this.historicoErro = 'Não foi possível carregar o histórico documental.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  carregarRelacionamento(): void {
+    if (!this.pessoa) return;
+    this.relacionamentoCarregando = true;
+    this.relacionamentoErro = '';
+    this.pessoasService.getRelationship(this.pessoa.id).subscribe({
+      next: (overview) => {
+        this.relacionamento = {
+          ...overview,
+          notes: overview.notes ?? [],
+          tags: overview.tags ?? [],
+          tasks: overview.tasks ?? [],
+        };
+        this.relacionamentoCarregando = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.relacionamentoCarregando = false;
+        this.relacionamentoErro = 'Não foi possível carregar o relacionamento.';
+        this.cdr.markForCheck();
+      },
+    });
+    this.oportunidadesService.list({ person_id: this.pessoa.id }).subscribe({
+      next: (list) => {
+        this.oportunidades = list ?? [];
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.oportunidades = [];
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  rotuloEtapaOportunidade(stage?: string | null): string {
+    const map: Record<string, string> = {
+      new: 'Novo interessado',
+      contacted: 'Contato realizado',
+      evaluation_scheduled: 'Avaliação agendada',
+      quote_presented: 'Orçamento apresentado',
+      negotiating: 'Em negociação',
+      won: 'Fechado',
+      lost: 'Perdido',
+    };
+    return map[(stage ?? '').toLowerCase()] ?? stage ?? '—';
+  }
+
+  onNovaOportunidadeTituloInput(event: Event): void {
+    this.novaOportunidadeTitulo = (event.target as HTMLInputElement).value ?? '';
+  }
+
+  onNovaOportunidadeValorInput(event: Event): void {
+    this.novaOportunidadeValor = (event.target as HTMLInputElement).value ?? '';
+  }
+
+  criarOportunidadePessoa(): void {
+    if (!this.pessoa || this.relacionamentoSalvando) return;
+    const title = this.novaOportunidadeTitulo.trim();
+    if (!title) {
+      this.toast.error('Informe o título', 'Descreva o interesse comercial.');
+      return;
+    }
+    const valorRaw = this.novaOportunidadeValor.trim().replace(',', '.');
+    this.relacionamentoSalvando = true;
+    this.oportunidadesService
+      .create({
+        title,
+        person_id: this.pessoa.id,
+        stage: 'new',
+        estimated_value: valorRaw ? Number(valorRaw) : null,
+      })
+      .subscribe({
+        next: (created) => {
+          this.relacionamentoSalvando = false;
+          this.oportunidades = [created, ...this.oportunidades];
+          this.novaOportunidadeTitulo = '';
+          this.novaOportunidadeValor = '';
+          this.toast.success('Oportunidade criada', created.title);
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.relacionamentoSalvando = false;
+          this.toast.error('Erro', err.error?.message ?? 'Não foi possível criar a oportunidade.');
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  notasRelacionamento(): PessoaRelationshipNote[] {
+    const notes = this.relacionamento?.notes ?? [];
+    return [...notes].sort((a, b) => {
+      const ta = new Date(a.created_at ?? 0).getTime();
+      const tb = new Date(b.created_at ?? 0).getTime();
+      return tb - ta;
+    });
+  }
+
+  tarefasRelacionamento(): PessoaRelationshipTask[] {
+    const tasks = this.relacionamento?.tasks ?? [];
+    return [...tasks].sort((a, b) => {
+      const ta = new Date(a.created_at ?? 0).getTime();
+      const tb = new Date(b.created_at ?? 0).getTime();
+      return tb - ta;
+    });
+  }
+
+  labelCategoriaNota(categoria: string | null | undefined): string {
+    const id = (categoria ?? 'geral').toLowerCase() as CategoriaNotaRelacionamento;
+    return CATEGORIAS_NOTA_RELACIONAMENTO.find((c) => c.id === id)?.label ?? categoria ?? 'Geral';
+  }
+
+  labelStatusTarefa(status: string | null | undefined): string {
+    const s = (status ?? 'open').toLowerCase();
+    if (s === 'done' || s === 'completed') return 'Concluída';
+    if (s === 'cancelled' || s === 'canceled') return 'Cancelada';
+    return 'Aberta';
+  }
+
+  onNovaNotaCorpoInput(event: Event): void {
+    const el = event.target as HTMLTextAreaElement;
+    this.novaNotaCorpo = el.value ?? '';
+  }
+
+  onNovaNotaCategoriaChange(event: Event): void {
+    const el = event.target as HTMLSelectElement;
+    this.novaNotaCategoria = (el.value as CategoriaNotaRelacionamento) || 'geral';
+  }
+
+  onNovaTagNomeInput(event: Event): void {
+    const el = event.target as HTMLInputElement;
+    this.novaTagNome = el.value ?? '';
+  }
+
+  onNovaTarefaTituloInput(event: Event): void {
+    const el = event.target as HTMLInputElement;
+    this.novaTarefaTitulo = el.value ?? '';
+  }
+
+  onNovaTarefaDescricaoInput(event: Event): void {
+    const el = event.target as HTMLTextAreaElement;
+    this.novaTarefaDescricao = el.value ?? '';
+  }
+
+  adicionarNotaRelacionamento(): void {
+    if (!this.pessoa || this.relacionamentoSalvando) return;
+    const body = this.novaNotaCorpo.trim();
+    if (!body) {
+      this.toast.error('Nota vazia', 'Digite o texto da nota.');
+      return;
+    }
+    this.relacionamentoSalvando = true;
+    this.pessoasService
+      .createRelationshipNote(this.pessoa.id, { body, category: this.novaNotaCategoria })
+      .subscribe({
+        next: (note) => {
+          this.relacionamentoSalvando = false;
+          if (this.relacionamento) {
+            this.relacionamento = {
+              ...this.relacionamento,
+              notes: [note, ...this.relacionamento.notes],
+              notes_count: (this.relacionamento.notes_count ?? this.relacionamento.notes.length) + 1,
+            };
+          }
+          this.novaNotaCorpo = '';
+          this.novaNotaCategoria = 'geral';
+          this.toast.success('Nota registrada', '');
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.relacionamentoSalvando = false;
+          this.toast.error('Erro', err.error?.message ?? 'Não foi possível salvar a nota.');
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  async excluirNotaRelacionamento(note: PessoaRelationshipNote): Promise<void> {
+    if (!this.pessoa || this.relacionamentoSalvando) return;
+    const ok = await this.confirm.request({
+      title: 'Excluir nota?',
+      message: 'A nota será removida do relacionamento desta pessoa.',
+      confirmLabel: 'Excluir',
+      variant: 'danger',
+    });
+    if (!ok) return;
+    this.relacionamentoSalvando = true;
+    this.pessoasService.deleteRelationshipNote(this.pessoa.id, note.id).subscribe({
+      next: () => {
+        this.relacionamentoSalvando = false;
+        if (this.relacionamento) {
+          const notes = this.relacionamento.notes.filter((n) => n.id !== note.id);
+          this.relacionamento = {
+            ...this.relacionamento,
+            notes,
+            notes_count: Math.max(0, (this.relacionamento.notes_count ?? notes.length + 1) - 1),
+          };
+        }
+        this.toast.success('Nota excluída', '');
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.relacionamentoSalvando = false;
+        this.toast.error('Erro', err.error?.message ?? 'Não foi possível excluir a nota.');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  adicionarTagRelacionamento(): void {
+    if (!this.pessoa || this.relacionamentoSalvando) return;
+    const name = this.novaTagNome.trim();
+    if (!name) {
+      this.toast.error('Tag vazia', 'Informe o nome da tag.');
+      return;
+    }
+    this.relacionamentoSalvando = true;
+    this.pessoasService.assignRelationshipTag(this.pessoa.id, { name }).subscribe({
+      next: (tag) => {
+        this.relacionamentoSalvando = false;
+        if (this.relacionamento) {
+          const exists = this.relacionamento.tags.some((t) => t.id === tag.id);
+          const tags = exists
+            ? this.relacionamento.tags.map((t) => (t.id === tag.id ? tag : t))
+            : [...this.relacionamento.tags, tag];
+          this.relacionamento = {
+            ...this.relacionamento,
+            tags,
+            tags_count: exists ? this.relacionamento.tags_count : (this.relacionamento.tags_count ?? tags.length - 1) + 1,
+          };
+        }
+        this.novaTagNome = '';
+        this.toast.success('Tag adicionada', '');
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.relacionamentoSalvando = false;
+        this.toast.error('Erro', err.error?.message ?? 'Não foi possível adicionar a tag.');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  removerTagRelacionamento(tag: PessoaRelationshipTag): void {
+    if (!this.pessoa || this.relacionamentoSalvando) return;
+    this.relacionamentoSalvando = true;
+    this.pessoasService.removeRelationshipTag(this.pessoa.id, tag.id).subscribe({
+      next: () => {
+        this.relacionamentoSalvando = false;
+        if (this.relacionamento) {
+          const tags = this.relacionamento.tags.filter((t) => t.id !== tag.id);
+          this.relacionamento = {
+            ...this.relacionamento,
+            tags,
+            tags_count: Math.max(0, (this.relacionamento.tags_count ?? tags.length + 1) - 1),
+          };
+        }
+        this.toast.success('Tag removida', '');
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.relacionamentoSalvando = false;
+        this.toast.error('Erro', err.error?.message ?? 'Não foi possível remover a tag.');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  criarTarefaRelacionamento(): void {
+    if (!this.pessoa || this.relacionamentoSalvando) return;
+    const title = this.novaTarefaTitulo.trim();
+    if (!title) {
+      this.toast.error('Título obrigatório', 'Informe o título da tarefa.');
+      return;
+    }
+    const description = this.novaTarefaDescricao.trim() || null;
+    this.relacionamentoSalvando = true;
+    this.pessoasService.createRelationshipTask(this.pessoa.id, { title, description }).subscribe({
+      next: (task) => {
+        this.relacionamentoSalvando = false;
+        if (this.relacionamento) {
+          this.relacionamento = {
+            ...this.relacionamento,
+            tasks: [task, ...this.relacionamento.tasks],
+            open_tasks_count:
+              (task.status ?? 'open').toLowerCase() === 'open'
+                ? (this.relacionamento.open_tasks_count ?? 0) + 1
+                : this.relacionamento.open_tasks_count,
+          };
+        }
+        this.novaTarefaTitulo = '';
+        this.novaTarefaDescricao = '';
+        this.toast.success('Tarefa criada', '');
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.relacionamentoSalvando = false;
+        this.toast.error('Erro', err.error?.message ?? 'Não foi possível criar a tarefa.');
         this.cdr.markForCheck();
       },
     });

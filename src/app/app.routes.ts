@@ -502,6 +502,16 @@ export const routes: Routes = [
       { path: 'protocolos', canActivate: [permissionGuard], loadComponent: () => import('./paginas/protocolos/protocolos-listagem.component').then(m => m.ProtocolosListagemComponent), data: { titulo: 'Protocolos', permission: 'submissions.view', urlVoltar: '/documentos', labelVoltar: 'Documentos', voltarIntegrado: true } },
       { path: 'protocolos/:id', canActivate: [permissionGuard], loadComponent: () => import('./paginas/protocolos/protocolos-detalhe.component').then(m => m.ProtocolosDetalheComponent), data: { titulo: 'Detalhe do protocolo', permission: 'submissions.view', urlVoltar: '/protocolos', labelVoltar: 'Voltar para Protocolos', voltarIntegrado: true } },
       { path: 'pessoas', canActivate: [permissionGuard], loadComponent: () => import('./paginas/pessoas/pessoas-listagem.component').then(m => m.PessoasListagemComponent), data: { titulo: 'Pessoas', permission: 'submissions.view' } },
+      {
+        path: 'oportunidades',
+        canActivate: [permissionGuard],
+        loadComponent: () => import('./paginas/oportunidades/oportunidades.component').then((m) => m.OportunidadesComponent),
+        data: {
+          titulo: 'Oportunidades',
+          subtitulo: 'Central de acompanhamento comercial e operacional.',
+          permission: 'submissions.view',
+        },
+      },
       { path: 'pessoas/criar', canActivate: [permissionGuard], loadComponent: () => import('./paginas/pessoas/pessoas-formulario.component').then(m => m.PessoasFormularioComponent), data: { titulo: 'Nova pessoa', permission: 'submissions.view', urlVoltar: '/pessoas', labelVoltar: 'Voltar para Pessoas', voltarIntegrado: true } },
       { path: 'pessoas/:id/editar', canActivate: [permissionGuard], loadComponent: () => import('./paginas/pessoas/pessoas-formulario.component').then(m => m.PessoasFormularioComponent), data: { titulo: 'Editar pessoa', permission: 'submissions.view', urlVoltar: '/pessoas', labelVoltar: 'Voltar para Pessoas', voltarIntegrado: true } },
       { path: 'pessoas/:id', canActivate: [permissionGuard], loadComponent: () => import('./paginas/pessoas/pessoas-detalhe.component').then(m => m.PessoasDetalheComponent), data: { titulo: 'Ficha da pessoa', permission: 'submissions.view', urlVoltar: '/pessoas', labelVoltar: 'Voltar para Pessoas', voltarIntegrado: true } },
@@ -542,6 +552,17 @@ export const routes: Routes = [
     canActivate: [authGuard, platformGuard],
     children: [
       { path: '', loadComponent: () => import('./paginas/plataforma/plataforma-dashboard/plataforma-dashboard.component').then(m => m.PlataformaDashboardComponent), data: { titulo: 'Dashboard' } },
+      {
+        path: 'atencao',
+        loadComponent: () =>
+          import('./paginas/plataforma/plataforma-atencao/plataforma-atencao.component').then(
+            (m) => m.PlataformaAtencaoComponent,
+          ),
+        data: {
+          titulo: 'Central de atenção',
+          subtitulo: 'Contas e leads que precisam de acompanhamento.',
+        },
+      },
       {
         path: 'clientes-atividade',
         loadComponent: () => import('./paginas/hubs/hub-page.component').then((m) => m.HubPageComponent),

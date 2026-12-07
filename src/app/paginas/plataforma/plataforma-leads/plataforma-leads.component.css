@@ -1,0 +1,25 @@
+.leads-filters {
+  overflow-x: auto;
+  padding-block: 0.35rem;
+}
+
+.leads-row-actions {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.leads-stage-combo {
+  flex: 0 0 12.5rem;
+  max-width: 12.5rem;
+  min-width: 10.5rem;
+  width: 12.5rem;
+}
+
+.n-page-list__row > .n-page-list__row-main,
+.n-page-list__row > .leads-row-actions {
+  align-self: center;
+}

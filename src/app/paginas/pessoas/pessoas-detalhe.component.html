@@ -126,6 +126,12 @@
           <button type="button" role="tab" class="pessoa-tab" [class.pessoa-tab--active]="abaAtiva === 'historico'" [attr.aria-selected]="abaAtiva === 'historico'" (click)="setAbaAtiva('historico')">
             Histórico
           </button>
+          <button type="button" role="tab" class="pessoa-tab" [class.pessoa-tab--active]="abaAtiva === 'relacionamento'" [attr.aria-selected]="abaAtiva === 'relacionamento'" (click)="setAbaAtiva('relacionamento')">
+            Relacionamento
+            @if (relacionamento?.open_tasks_count) {
+              <span class="pessoa-tab__count">{{ relacionamento!.open_tasks_count }}</span>
+            }
+          </button>
         </div>
 
         <div class="pessoa-tab-panel">
@@ -450,6 +456,258 @@
                   </li>
                 }
               </ol>
+            }
+          }
+
+          @if (abaAtiva === 'relacionamento') {
+            @if (relacionamentoCarregando) {
+              <p class="n-muted n-small">Carregando relacionamento…</p>
+            } @else if (relacionamentoErro) {
+              <p class="text-sm text-destructive">{{ relacionamentoErro }}</p>
+              <nord-button type="button" size="s" class="mt-2" (click)="carregarRelacionamento()">Tentar novamente</nord-button>
+            } @else if (relacionamento) {
+              <div class="pessoa-rel-sections">
+                <section class="pessoa-sec">
+                  <h3 class="pessoa-sec__title">Tags</h3>
+                  <p class="pessoa-rel-hint">Segmentação do relacionamento com esta pessoa (não substitui prontuário clínico).</p>
+                  <div class="pessoa-rel-tags">
+                    @for (tag of relacionamento.tags; track tag.id) {
+                      <span class="pessoa-rel-tag" [style.--tag-color]="tag.color || null">
+                        {{ tag.name }}
+                        <button
+                          type="button"
+                          class="pessoa-rel-tag__remove"
+                          title="Remover tag"
+                          aria-label="Remover tag {{ tag.name }}"
+                          [attr.disabled]="relacionamentoSalvando || null"
+                          (click)="removerTagRelacionamento(tag)"
+                        >
+                          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                        </button>
+                      </span>
+                    }
+                    @if (relacionamento.tags.length === 0) {
+                      <span class="n-muted n-small">Nenhuma tag atribuída.</span>
+                    }
+                  </div>
+                  <div class="pessoa-rel-form pessoa-rel-form--inline">
+                    <nord-input
+                      label="Nova tag"
+                      hide-label
+                      placeholder="Ex.: Cliente recorrente"
+                      [attr.value]="novaTagNome"
+                      (input)="onNovaTagNomeInput($event)"
+                    ></nord-input>
+                    <nord-button
+                      type="button"
+                      size="s"
+                      variant="primary"
+                      [attr.disabled]="relacionamentoSalvando || null"
+                      [attr.loading]="relacionamentoSalvando || null"
+                      (click)="adicionarTagRelacionamento()"
+                    >
+                      Adicionar
+                    </nord-button>
+                  </div>
+                </section>
+
+                <section class="pessoa-sec">
+                  <h3 class="pessoa-sec__title">Notas</h3>
+                  <div class="pessoa-rel-form">
+                    <label class="pessoa-rel-label" for="pessoa-rel-nota-cat">Categoria</label>
+                    <select
+                      id="pessoa-rel-nota-cat"
+                      class="pessoa-rel-select"
+                      [value]="novaNotaCategoria"
+                      (change)="onNovaNotaCategoriaChange($event)"
+                    >
+                      @for (cat of categoriasNotaRelacionamento; track cat.id) {
+                        <option [value]="cat.id">{{ cat.label }}</option>
+                      }
+                    </select>
+                    <label class="pessoa-rel-label" for="pessoa-rel-nota-corpo">Texto</label>
+                    <textarea
+                      id="pessoa-rel-nota-corpo"
+                      class="pessoa-rel-textarea"
+                      rows="3"
+                      placeholder="Ex.: Prefere contato no período da tarde."
+                      [value]="novaNotaCorpo"
+                      (input)="onNovaNotaCorpoInput($event)"
+                    ></textarea>
+                    <div class="pessoa-rel-form__actions">
+                      <nord-button
+                        type="button"
+                        size="s"
+                        variant="primary"
+                        [attr.disabled]="relacionamentoSalvando || null"
+                        [attr.loading]="relacionamentoSalvando || null"
+                        (click)="adicionarNotaRelacionamento()"
+                      >
+                        Registrar nota
+                      </nord-button>
+                    </div>
+                  </div>
+                  @if (notasRelacionamento().length === 0) {
+                    <p class="n-muted n-small m-0 mt-3">Nenhuma nota de relacionamento.</p>
+                  } @else {
+                    <ul class="pessoa-rel-notes">
+                      @for (nota of notasRelacionamento(); track nota.id) {
+                        <li class="pessoa-rel-note">
+                          <div class="pessoa-rel-note__head">
+                            <nord-badge variant="neutral">{{ labelCategoriaNota(nota.category) }}</nord-badge>
+                            @if (nota.created_at) {
+                              <span class="n-muted n-small">{{ dataFormatada(nota.created_at) }}</span>
+                            }
+                            <nord-button
+                              square
+                              variant="plain"
+                              size="s"
+                              type="button"
+                              title="Excluir nota"
+                              aria-label="Excluir nota"
+                              class="pessoa-rel-note__delete"
+                              [attr.disabled]="relacionamentoSalvando || null"
+                              (click)="excluirNotaRelacionamento(nota)"
+                            >
+                              <span class="material-symbols-outlined text-base" aria-hidden="true">delete</span>
+                            </nord-button>
+                          </div>
+                          <p class="pessoa-rel-note__body whitespace-pre-wrap">{{ nota.body }}</p>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </section>
+
+                @if (relacionamento.timeline?.length) {
+                  <section class="pessoa-sec pessoa-sec--full">
+                    <h3 class="pessoa-sec__title">Linha do tempo do relacionamento</h3>
+                    <ul class="pessoa-rel-tasks">
+                      @for (ev of relacionamento.timeline!; track $index) {
+                        <li class="pessoa-rel-task">
+                          <div class="pessoa-rel-task__title">{{ ev.title || ev.type }}</div>
+                          @if (ev.description) {
+                            <p class="pessoa-rel-task__desc">{{ ev.description }}</p>
+                          }
+                          @if (ev.occurred_at) {
+                            <p class="pessoa-rel-task__meta n-muted n-small">{{ dataFormatada(ev.occurred_at) }}</p>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+
+                <section class="pessoa-sec pessoa-sec--full">
+                  <h3 class="pessoa-sec__title">Oportunidades</h3>
+                  <div class="pessoa-rel-form pessoa-rel-form--grid">
+                    <nord-input
+                      label="Título"
+                      hide-label
+                      placeholder="Ex.: Interesse em avaliação"
+                      [attr.value]="novaOportunidadeTitulo"
+                      (input)="onNovaOportunidadeTituloInput($event)"
+                    ></nord-input>
+                    <nord-input
+                      label="Valor estimado"
+                      hide-label
+                      placeholder="Valor estimado (opcional)"
+                      [attr.value]="novaOportunidadeValor"
+                      (input)="onNovaOportunidadeValorInput($event)"
+                    ></nord-input>
+                    <div class="pessoa-rel-form__actions pessoa-rel-form__actions--span">
+                      <nord-button
+                        type="button"
+                        size="s"
+                        variant="primary"
+                        [attr.disabled]="relacionamentoSalvando || null"
+                        [attr.loading]="relacionamentoSalvando || null"
+                        (click)="criarOportunidadePessoa()"
+                      >
+                        Criar oportunidade
+                      </nord-button>
+                      <a class="pessoa-mini-link" routerLink="/oportunidades">Abrir central</a>
+                    </div>
+                  </div>
+                  @if (oportunidades.length === 0) {
+                    <p class="n-muted n-small m-0 mt-3">Nenhuma oportunidade vinculada.</p>
+                  } @else {
+                    <ul class="pessoa-rel-tasks">
+                      @for (op of oportunidades; track op.id) {
+                        <li class="pessoa-rel-task">
+                          <div class="pessoa-rel-task__title">
+                            {{ op.title }}
+                            <nord-badge variant="neutral">{{ rotuloEtapaOportunidade(op.stage) }}</nord-badge>
+                          </div>
+                          @if (op.estimated_value != null) {
+                            <p class="pessoa-rel-task__meta n-muted n-small">
+                              {{ op.estimated_value | number: '1.2-2' }} · potencial
+                            </p>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </section>
+
+                <section class="pessoa-sec pessoa-sec--full">
+                  <h3 class="pessoa-sec__title">Tarefas de acompanhamento</h3>
+                  <div class="pessoa-rel-form pessoa-rel-form--grid">
+                    <nord-input
+                      label="Título"
+                      hide-label
+                      placeholder="Título da tarefa"
+                      [attr.value]="novaTarefaTitulo"
+                      (input)="onNovaTarefaTituloInput($event)"
+                    ></nord-input>
+                    <label class="pessoa-rel-label pessoa-rel-label--span" for="pessoa-rel-tarefa-desc">Descrição (opcional)</label>
+                    <textarea
+                      id="pessoa-rel-tarefa-desc"
+                      class="pessoa-rel-textarea pessoa-rel-textarea--span"
+                      rows="2"
+                      placeholder="Detalhes ou próximo passo"
+                      [value]="novaTarefaDescricao"
+                      (input)="onNovaTarefaDescricaoInput($event)"
+                    ></textarea>
+                    <div class="pessoa-rel-form__actions pessoa-rel-form__actions--span">
+                      <nord-button
+                        type="button"
+                        size="s"
+                        variant="primary"
+                        [attr.disabled]="relacionamentoSalvando || null"
+                        [attr.loading]="relacionamentoSalvando || null"
+                        (click)="criarTarefaRelacionamento()"
+                      >
+                        Criar tarefa
+                      </nord-button>
+                    </div>
+                  </div>
+                  @if (tarefasRelacionamento().length === 0) {
+                    <p class="n-muted n-small m-0 mt-3">Nenhuma tarefa registrada.</p>
+                  } @else {
+                    <ul class="pessoa-rel-tasks">
+                      @for (tarefa of tarefasRelacionamento(); track tarefa.id) {
+                        <li class="pessoa-rel-task">
+                          <div class="pessoa-rel-task__title">
+                            {{ tarefa.title }}
+                            <nord-badge
+                              [variant]="(tarefa.status ?? 'open').toLowerCase() === 'open' ? 'warning' : 'success'"
+                            >
+                              {{ labelStatusTarefa(tarefa.status) }}
+                            </nord-badge>
+                          </div>
+                          @if (tarefa.description) {
+                            <p class="pessoa-rel-task__desc whitespace-pre-wrap">{{ tarefa.description }}</p>
+                          }
+                          @if (tarefa.created_at) {
+                            <p class="pessoa-rel-task__meta n-muted n-small">Criada em {{ dataFormatada(tarefa.created_at) }}</p>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </section>
+              </div>
             }
           }
         </div>

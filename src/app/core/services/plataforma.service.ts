@@ -29,6 +29,18 @@ export interface PlatformDashboardData {
   leads_count: number;
 }
 
+export interface PlatformAttentionCategory {
+  title: string;
+  count: number;
+  items: Array<Record<string, unknown>>;
+  route?: string;
+}
+
+export interface PlatformAttentionOverview {
+  summary: Record<string, number>;
+  categories: Record<string, PlatformAttentionCategory>;
+}
+
 export interface PlatformTenant {
   id: number;
   name: string;
@@ -94,6 +106,80 @@ export interface PlatformTenantSummary {
   form_submissions_count: number;
 }
 
+export interface PlatformTenantCommercial {
+  tenant_id?: number;
+  lead_origin?: string | null;
+  acquisition_channel?: string | null;
+  campaign?: string | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
+  commercial_stage?: string | null;
+  commercial_owner_user_id?: number | null;
+  tags_json?: string | null;
+  feature_interests_json?: string | null;
+  last_contact_at?: string | null;
+  next_contact_at?: string | null;
+  expansion_potential?: string | null;
+  loss_reason?: string | null;
+  cancellation_reason?: string | null;
+  adoption_stage?: string | null;
+  notes_summary?: string | null;
+  health_score?: number | null;
+  health_label?: string | null;
+  health_evaluated_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface PlatformAccountHealth {
+  tenant_id: number;
+  score?: number | null;
+  label?: string | null;
+  enough_signal?: boolean;
+  evaluated_at?: string | null;
+  adoption_stage?: string | null;
+  criteria?: Array<{ name: string; weight: number; points: number; detail: string }>;
+  disclaimer?: string;
+}
+
+export interface PlatformRelationshipNote {
+  id: number;
+  tenant_id?: number;
+  author_user_id?: number;
+  category?: string | null;
+  body: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface PlatformTenantTask {
+  id: number;
+  title: string;
+  description?: string | null;
+  status?: string;
+  priority?: string;
+  due_at?: string | null;
+  created_at?: string;
+  completed_at?: string | null;
+  related_type?: string | null;
+  related_id?: string | null;
+}
+
+export interface PlatformTenantTimelineEvent {
+  type: string;
+  description: string;
+  occurred_at?: string | null;
+  ref_type?: string;
+  ref_id?: number | string;
+}
+
+export interface PlatformTenantTimeline {
+  items: PlatformTenantTimelineEvent[];
+  commercial?: PlatformTenantCommercial;
+  notes_count?: number;
+  open_tasks_count?: number;
+}
+
 export interface PlatformTenantDetail {
   tenant: {
     id: number;
@@ -104,6 +190,7 @@ export interface PlatformTenantDetail {
   };
   summary?: PlatformTenantSummary;
   clinics: PlatformTenantClinic[];
+  commercial?: PlatformTenantCommercial;
 }
 
 export interface PlatformLead {
@@ -113,7 +200,20 @@ export interface PlatformLead {
   email: string;
   phone: string | null;
   message: string | null;
+  commercial_stage?: string | null;
+  commercial_owner_user_id?: number | null;
+  acquisition_channel?: string | null;
+  campaign?: string | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
+  last_contact_at?: string | null;
+  next_contact_at?: string | null;
+  loss_reason?: string | null;
+  converted_tenant_id?: number | null;
+  tags_json?: string | null;
   created_at?: string;
+  updated_at?: string;
 }
 
 export interface PlatformJobRow {
@@ -508,6 +608,23 @@ export class PlataformaService {
     return this.api.get<{ data: PlatformDashboardData }>('/platform/dashboard');
   }
 
+  getPlatformAttention(): Observable<{ data: PlatformAttentionOverview }> {
+    return this.api.get<{ data: PlatformAttentionOverview }>('/platform/attention');
+  }
+
+  getPlatformCrmAutomationStatus(): Observable<{ data: { enabled: boolean; description?: string; schedule?: string } }> {
+    return this.api.get<{ data: { enabled: boolean; description?: string; schedule?: string } }>(
+      '/platform/crm-automations/status',
+    );
+  }
+
+  runPlatformCrmAutomation(dryRun = false): Observable<{ data: Record<string, unknown> }> {
+    return this.api.post<{ data: Record<string, unknown> }>(
+      `/platform/crm-automations/run?dry_run=${dryRun}`,
+      {},
+    );
+  }
+
   getOrganizationPresences(): Observable<{ data: PlatformOrganizationPresence[] }> {
     return this.api.get<{ data: PlatformOrganizationPresence[] }>('/platform/organization-presences');
   }
@@ -527,8 +644,74 @@ export class PlataformaService {
     return this.api.delete(`/platform/tenants/${id}`, { confirm_name: confirmName });
   }
 
+  getTenantCommercial(id: number): Observable<{ data: PlatformTenantCommercial }> {
+    return this.api.get<{ data: PlatformTenantCommercial }>(`/platform/tenants/${id}/commercial`);
+  }
+
+  updateTenantCommercial(
+    id: number,
+    payload: Partial<PlatformTenantCommercial>,
+  ): Observable<{ data: PlatformTenantCommercial }> {
+    return this.api.put<{ data: PlatformTenantCommercial }>(`/platform/tenants/${id}/commercial`, payload);
+  }
+
+  getTenantNotes(id: number): Observable<{ data: PlatformRelationshipNote[] }> {
+    return this.api.get<{ data: PlatformRelationshipNote[] }>(`/platform/tenants/${id}/notes`);
+  }
+
+  createTenantNote(
+    id: number,
+    payload: { body: string; category?: string | null },
+  ): Observable<{ data: PlatformRelationshipNote }> {
+    return this.api.post<{ data: PlatformRelationshipNote }>(`/platform/tenants/${id}/notes`, payload);
+  }
+
+  updateTenantNote(
+    tenantId: number,
+    noteId: number,
+    payload: { body?: string; category?: string | null },
+  ): Observable<{ data: PlatformRelationshipNote }> {
+    return this.api.put<{ data: PlatformRelationshipNote }>(
+      `/platform/tenants/${tenantId}/notes/${noteId}`,
+      payload,
+    );
+  }
+
+  deleteTenantNote(tenantId: number, noteId: number): Observable<{ data: { id: number; deleted: boolean } }> {
+    return this.api.delete<{ data: { id: number; deleted: boolean } }>(
+      `/platform/tenants/${tenantId}/notes/${noteId}`,
+    );
+  }
+
+  getTenantTasks(id: number): Observable<{ data: PlatformTenantTask[] }> {
+    return this.api.get<{ data: PlatformTenantTask[] }>(`/platform/tenants/${id}/tasks`);
+  }
+
+  createTenantTask(
+    id: number,
+    payload: { title: string; description?: string | null; priority?: string; due_at?: string | null },
+  ): Observable<{ data: PlatformTenantTask }> {
+    return this.api.post<{ data: PlatformTenantTask }>(`/platform/tenants/${id}/tasks`, payload);
+  }
+
+  getTenantTimeline(id: number): Observable<{ data: PlatformTenantTimeline }> {
+    return this.api.get<{ data: PlatformTenantTimeline }>(`/platform/tenants/${id}/timeline`);
+  }
+
+  getTenantHealth(id: number): Observable<{ data: PlatformAccountHealth }> {
+    return this.api.get<{ data: PlatformAccountHealth }>(`/platform/tenants/${id}/health`);
+  }
+
+  evaluateTenantHealth(id: number): Observable<{ data: PlatformAccountHealth }> {
+    return this.api.post<{ data: PlatformAccountHealth }>(`/platform/tenants/${id}/health/evaluate`, {});
+  }
+
   getLeads(): Observable<{ data: PlatformLead[] }> {
     return this.api.get<{ data: PlatformLead[] }>('/platform/leads');
+  }
+
+  updateLead(id: number, payload: Partial<PlatformLead>): Observable<{ data: PlatformLead }> {
+    return this.api.put<{ data: PlatformLead }>(`/platform/leads/${id}`, payload);
   }
 
   getFeedback(): Observable<{ data: PlatformFeedback[] }> {
